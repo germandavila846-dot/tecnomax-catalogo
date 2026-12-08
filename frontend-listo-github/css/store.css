@@ -796,3 +796,126 @@
     justify-content: space-between;
   }
 }
+
+/* Menú móvil hamburguesa y optimización visual/rendimiento */
+.mobile-menu-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.mobile-menu-btn:hover,
+.mobile-menu-btn.is-open {
+  background-color: var(--color-primary-soft);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.mobile-nav {
+  background-color: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  box-shadow: var(--shadow-md);
+}
+
+.mobile-nav-links {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 20px 14px;
+}
+
+.mobile-nav-links a {
+  padding: 12px 6px;
+  color: var(--color-text);
+  font-weight: 600;
+  font-size: 15px;
+  border-bottom: 1px solid var(--color-border);
+  text-decoration: none;
+}
+
+.mobile-nav-links a:last-child {
+  border-bottom: none;
+}
+
+.mobile-nav-links a:hover {
+  color: var(--color-primary);
+}
+
+/* Imágenes completas sin recortes + carga ligera */
+.product-card {
+  content-visibility: auto;
+  contain-intrinsic-size: 460px;
+}
+
+.product-media {
+  aspect-ratio: 960 / 804;
+  height: auto !important;
+  background: linear-gradient(110deg, #E2E8F0 8%, #F1F5F9 18%, #E2E8F0 33%);
+  background-size: 200% 100%;
+}
+
+.product-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.catalog-load-more {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+  padding: 12px 0 4px;
+}
+
+@media (max-width: 960px) {
+  .mobile-menu-btn {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 600px) {
+  .header-inner {
+    flex-wrap: nowrap !important;
+    min-height: 60px;
+    padding: 8px 0;
+    gap: 8px;
+  }
+
+  .brand-logo {
+    height: 30px;
+  }
+
+  .header-actions {
+    width: auto !important;
+    margin-left: auto;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  #headerWhatsAppBtn {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  #headerWhatsAppBtn .wa-btn-label {
+    display: none;
+  }
+
+  .cart-trigger {
+    padding: 0 11px;
+    height: 38px;
+    font-size: 13px;
+  }
+}

@@ -40,23 +40,63 @@ function refreshView() {
 
   const filtered = filterAndSortProducts(appState.products, appState.filters);
   renderFeaturedProducts(appState.products, appState.config);
-  renderCatalogGrid(filtered, appState.config, appState.loading, appState.error);
+  renderCatalogGrid(filtered, appState.config, appState.loading, appState.error, appState.visibleLimit);
   renderCartDrawer(appState.cart, appState.config);
 }
 
+const CATALOG_CACHE_KEY = 'tecnomax_catalog_cache_v1';
+const CATALOG_CACHE_TTL_MS = 15 * 60 * 1000;
+
+function loadCachedCatalog() {
+  try {
+    const raw = localStorage.getItem(CATALOG_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !Array.isArray(parsed.products)) return null;
+    if (Date.now() - (parsed.savedAt || 0) > CATALOG_CACHE_TTL_MS) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function saveCachedCatalog(products, config) {
+  try {
+    localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify({
+      savedAt: Date.now(),
+      products,
+      config
+    }));
+  } catch {
+    // Ignorar límites de almacenamiento
+  }
+}
+
 async function initStore() {
+  const cached = loadCachedCatalog();
+  if (cached) {
+    appState.products = cached.products;
+    appState.config = mergeStoreConfig(appState.config, cached.config || {});
+    appState.cart = syncCartWithCatalog(appState.cart, appState.products);
+    appState.loading = false;
+    appState.error = null;
+  }
   renderStoreConfig(appState.config);
   refreshView();
 
   try {
     const data = await fetchPublicCatalog();
-    appState.products = Array.isArray(data.products) ? data.products : [];
+    const freshProducts = Array.isArray(data.products) ? data.products : [];
+    appState.products = freshProducts;
     appState.config = mergeStoreConfig(appState.config, data.config || {});
     appState.cart = syncCartWithCatalog(appState.cart, appState.products);
     saveCartToStorage(appState.cart);
+    saveCachedCatalog(freshProducts, data.config || {});
     appState.error = null;
   } catch (err) {
-    appState.error = err.message || 'Error al cargar el catálogo.';
+    if (!cached) {
+      appState.error = err.message || 'Error al cargar el catálogo.';
+    }
   } finally {
     appState.loading = false;
     renderStoreConfig(appState.config);
@@ -86,6 +126,15 @@ function bindEvents() {
       refreshView();
     });
   }
+
+
+  // Paginación progresiva ("Ver más equipos")
+  document.getElementById('catalogGrid')?.addEventListener('click', (e) => {
+    if (e.target.closest('#loadMoreProductsBtn')) {
+      appState.visibleLimit += 12;
+      refreshView();
+    }
+  });
 
   // Categorías
   document.getElementById('categoryChips')?.addEventListener('click', (e) => {
@@ -317,34 +366,4 @@ function bindEvents() {
 document.addEventListener('DOMContentLoaded', () => {
   bindEvents();
   initStore();
-});
-
-// Control del menú desplegable móvil (3 barras)
-document.addEventListener('DOMContentLoaded', () => {
-  const menuBtn = document.getElementById('mobileMenuBtn');
-  const mobileNav = document.getElementById('mobileNavDrawer');
-  if (!menuBtn || !mobileNav) return;
-
-  const closeMenu = () => {
-    mobileNav.classList.add('hidden');
-    menuBtn.setAttribute('aria-expanded', 'false');
-  };
-
-  menuBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    const isHidden = mobileNav.classList.toggle('hidden');
-    menuBtn.setAttribute('aria-expanded', String(!isHidden));
-  });
-
-  mobileNav.addEventListener('click', (e) => {
-    if (e.target.closest('a')) {
-      closeMenu();
-    }
-  });
-
-  document.addEventListener('click', (e) => {
-    if (!mobileNav.classList.contains('hidden') && !e.target.closest('.site-header')) {
-      closeMenu();
-    }
-  });
 });

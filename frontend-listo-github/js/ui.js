@@ -127,7 +127,7 @@ export function populateSelectOptions(selectId, values, currentValue, defaultLab
   select.innerHTML = options.join('');
 }
 
-function createProductCardHtml(product, config) {
+function createProductCardHtml(product, config, priority = false) {
   const imgUrl = safeImageUrl(product.imagen, FRONTEND_CONFIG.PLACEHOLDER_IMAGE);
   const priceText = formatPrice(product.precio, config.simbolo_moneda, config.moneda);
   const hasPrice = typeof product.precio === 'number';
@@ -136,7 +136,7 @@ function createProductCardHtml(product, config) {
   return `
     <article class="product-card">
       <div class="product-media">
-        <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(displayOrPending(product.nombre))}" loading="lazy" />
+        <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(displayOrPending(product.nombre))}" width="640" height="536" decoding="async" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'} />
         <div class="product-badges">
           <span class="badge ${availClass}">${escapeHtml(displayOrPending(product.disponibilidad))}</span>
           ${product.destacado ? '<span class="badge badge-info">Destacado</span>' : ''}
@@ -173,10 +173,10 @@ export function renderFeaturedProducts(products, config) {
     return;
   }
   section.classList.remove('hidden');
-  grid.innerHTML = featured.map((p) => createProductCardHtml(p, config)).join('');
+  grid.innerHTML = featured.map((p, idx) => createProductCardHtml(p, config, idx < 2)).join('');
 }
 
-export function renderCatalogGrid(products, config, loading, error) {
+export function renderCatalogGrid(products, config, loading, error, visibleLimit = 12) {
   const grid = document.getElementById('catalogGrid');
   const countEl = document.getElementById('catalogCount');
   if (!grid || !countEl) return;
@@ -205,7 +205,14 @@ export function renderCatalogGrid(products, config, loading, error) {
     return;
   }
 
-  grid.innerHTML = products.map((p) => createProductCardHtml(p, config)).join('');
+  const limit = typeof visibleLimit === 'number' && visibleLimit > 0 ? visibleLimit : products.length;
+  const visibleProducts = products.slice(0, limit);
+  const remaining = products.length - visibleProducts.length;
+  const cardsHtml = visibleProducts.map((p, idx) => createProductCardHtml(p, config, idx < 2)).join('');
+  const loadMoreHtml = remaining > 0
+    ? `<div class="catalog-load-more"><button type="button" id="loadMoreProductsBtn" class="btn btn-secondary">Ver más equipos (${remaining} restantes)</button></div>`
+    : '';
+  grid.innerHTML = cardsHtml + loadMoreHtml;
 }
 
 export function renderProductDetailModal(product, config) {
