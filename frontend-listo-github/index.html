@@ -41,8 +41,25 @@
         <button type="button" id="openCartBtn" class="btn btn-primary btn-sm cart-trigger" aria-label="Abrir carrito de solicitud">
           Carrito <span id="cartBadge" class="cart-badge">0</span>
         </button>
+        <button type="button" id="mobileMenuBtn" class="mobile-menu-btn" aria-label="Abrir menú de navegación" aria-expanded="false" aria-controls="mobileNavDrawer">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
       </div>
     </div>
+
+    <nav id="mobileNavDrawer" class="mobile-nav hidden" aria-label="Menú móvil">
+      <div class="container mobile-nav-links">
+        <a href="#inicio">Inicio</a>
+        <a href="#destacados">Destacados</a>
+        <a href="#catalogo">Catálogo</a>
+        <a href="#asesoria">Asesoría</a>
+        <a href="#contacto">Contacto</a>
+      </div>
+    </nav>
   </header>
 
   <main id="inicio">

@@ -318,3 +318,33 @@ document.addEventListener('DOMContentLoaded', () => {
   bindEvents();
   initStore();
 });
+
+// Control del menú desplegable móvil (3 barras)
+document.addEventListener('DOMContentLoaded', () => {
+  const menuBtn = document.getElementById('mobileMenuBtn');
+  const mobileNav = document.getElementById('mobileNavDrawer');
+  if (!menuBtn || !mobileNav) return;
+
+  const closeMenu = () => {
+    mobileNav.classList.add('hidden');
+    menuBtn.setAttribute('aria-expanded', 'false');
+  };
+
+  menuBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isHidden = mobileNav.classList.toggle('hidden');
+    menuBtn.setAttribute('aria-expanded', String(!isHidden));
+  });
+
+  mobileNav.addEventListener('click', (e) => {
+    if (e.target.closest('a')) {
+      closeMenu();
+    }
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!mobileNav.classList.contains('hidden') && !e.target.closest('.site-header')) {
+      closeMenu();
+    }
+  });
+});
