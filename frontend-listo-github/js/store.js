@@ -8,8 +8,8 @@ export const appState = {
   products: [],
   config: {
     nombre_comercial: FRONTEND_CONFIG.FALLBACK_STORE_NAME,
-    nombre_asesor: '',
-    whatsapp_numero: '',
+    nombre_asesor: FRONTEND_CONFIG.FALLBACK_ADVISOR_NAME,
+    whatsapp_numero: FRONTEND_CONFIG.FALLBACK_WHATSAPP_NUMBER,
     correo_contacto: '',
     moneda: FRONTEND_CONFIG.FALLBACK_CURRENCY_CODE,
     simbolo_moneda: FRONTEND_CONFIG.FALLBACK_CURRENCY_SYMBOL,
@@ -34,6 +34,20 @@ export const appState = {
   error: null,
   checkoutOpenedAt: 0
 };
+
+/**
+ * Fusiona la configuración remota de Google Sheets conservando valores por defecto
+ * cuando una clave viene vacía desde la hoja.
+ */
+export function mergeStoreConfig(currentConfig, remoteConfig = {}) {
+  const merged = { ...currentConfig };
+  for (const [key, val] of Object.entries(remoteConfig || {})) {
+    if (val !== null && val !== undefined && String(val).trim() !== '') {
+      merged[key] = String(val).trim();
+    }
+  }
+  return merged;
+}
 
 export function loadCartFromStorage() {
   try {

@@ -6,7 +6,15 @@
 import { FRONTEND_CONFIG } from './config.js';
 import { displayOrPending, escapeHtml, formatPrice, safeImageUrl } from './validation.js';
 import { calculateCartTotals } from './cart.js';
-import { buildOrderWhatsAppMessage, buildProductInquiryMessage, buildWhatsAppUrl } from './whatsapp.js';
+import {
+  buildAdvisoryMessage,
+  buildAvailabilityInquiryMessage,
+  buildGeneralInquiryMessage,
+  buildOrderWhatsAppMessage,
+  buildProductInquiryMessage,
+  buildWhatsAppUrl,
+  formatWhatsAppDisplay
+} from './whatsapp.js';
 
 export function showToast(message) {
   const container = document.getElementById('toastContainer');
@@ -28,6 +36,11 @@ function getAvailabilityBadgeClass(disponibilidad) {
 }
 
 export function renderStoreConfig(config) {
+  const advisorName = config.nombre_asesor || FRONTEND_CONFIG.FALLBACK_ADVISOR_NAME;
+  const commercialIdentity = `${advisorName} | ${FRONTEND_CONFIG.FALLBACK_ADVISOR_ROLE}`;
+  const waNumber = config.whatsapp_numero || FRONTEND_CONFIG.FALLBACK_WHATSAPP_NUMBER;
+  const waDisplay = formatWhatsAppDisplay(waNumber) || FRONTEND_CONFIG.FALLBACK_WHATSAPP_DISPLAY;
+
   const disclaimerEl = document.getElementById('topDisclaimerText');
   if (disclaimerEl) {
     disclaimerEl.textContent = config.mensaje_aviso_independiente || FRONTEND_CONFIG.FALLBACK_DISCLAIMER;
@@ -38,33 +51,45 @@ export function renderStoreConfig(config) {
   }
   const storeTitle = document.getElementById('footerStoreName');
   if (storeTitle) {
-    storeTitle.textContent = config.nombre_comercial || FRONTEND_CONFIG.FALLBACK_STORE_NAME;
+    storeTitle.textContent = commercialIdentity;
+  }
+  const heroEyebrow = document.getElementById('heroAdvisorBadge');
+  if (heroEyebrow) {
+    heroEyebrow.textContent = commercialIdentity;
   }
 
   const contactList = document.getElementById('footerContactList');
   if (contactList) {
-    const items = [];
-    if (config.nombre_asesor) items.push(`<li><strong>Asesor:</strong> ${escapeHtml(config.nombre_asesor)}</li>`);
-    if (config.whatsapp_numero) items.push(`<li><strong>WhatsApp:</strong> +${escapeHtml(config.whatsapp_numero)}</li>`);
+    const items = [
+      `<li><strong>Asesor:</strong> ${escapeHtml(commercialIdentity)}</li>`
+    ];
+    if (waDisplay) items.push(`<li><strong>WhatsApp:</strong> ${escapeHtml(waDisplay)}</li>`);
     if (config.correo_contacto) items.push(`<li><strong>Correo:</strong> ${escapeHtml(config.correo_contacto)}</li>`);
     if (config.ubicacion_base) items.push(`<li><strong>Ubicación:</strong> ${escapeHtml(config.ubicacion_base)}</li>`);
     if (config.horario_atencion) items.push(`<li><strong>Horario:</strong> ${escapeHtml(config.horario_atencion)}</li>`);
-    if (items.length === 0) {
-      items.push('<li>Datos de contacto pendientes de configurar en la hoja CONFIGURACION.</li>');
-    }
     contactList.innerHTML = items.join('');
   }
 
-  // Botones directos de WhatsApp (header y flotante)
-  const genericUrl = buildWhatsAppUrl(
-    config.whatsapp_numero,
-    'Hola, me gustaría recibir asesoría sobre las computadoras disponibles en el catálogo.'
-  );
-  ['headerWhatsAppBtn', 'floatingWhatsAppBtn'].forEach((id) => {
+  // Enlaces diferenciados por acción (consulta general vs. solicitud de asesoría)
+  const generalUrl = buildWhatsAppUrl(waNumber, buildGeneralInquiryMessage(config));
+  const advisoryUrl = buildWhatsAppUrl(waNumber, buildAdvisoryMessage(config));
+
+  ['headerWhatsAppBtn', 'floatingWhatsAppBtn', 'footerWhatsAppBtn'].forEach((id) => {
     const btn = document.getElementById(id);
     if (!btn) return;
-    if (genericUrl) {
-      btn.href = genericUrl;
+    if (generalUrl) {
+      btn.href = generalUrl;
+      btn.classList.remove('hidden');
+    } else {
+      btn.classList.add('hidden');
+    }
+  });
+
+  ['heroAdvisoryBtn', 'benefitsAdvisoryBtn'].forEach((id) => {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    if (advisoryUrl) {
+      btn.href = advisoryUrl;
       btn.classList.remove('hidden');
     } else {
       btn.classList.add('hidden');
@@ -188,8 +213,9 @@ export function renderProductDetailModal(product, config) {
 
   const imgUrl = safeImageUrl(product.imagen, FRONTEND_CONFIG.PLACEHOLDER_IMAGE);
   const priceText = formatPrice(product.precio, config.simbolo_moneda, config.moneda);
-  const waMessage = buildProductInquiryMessage(product, config);
-  const waUrl = buildWhatsAppUrl(config.whatsapp_numero, waMessage);
+  const waNumber = config.whatsapp_numero || FRONTEND_CONFIG.FALLBACK_WHATSAPP_NUMBER;
+  const waInfoUrl = buildWhatsAppUrl(waNumber, buildProductInquiryMessage(product, config));
+  const waAvailUrl = buildWhatsAppUrl(waNumber, buildAvailabilityInquiryMessage(product, config));
 
   titleEl.textContent = displayOrPending(product.nombre);
 
@@ -204,15 +230,21 @@ export function renderProductDetailModal(product, config) {
           </div>
           <div class="${typeof product.precio === 'number' ? 'product-price' : 'product-price-pending'}">${escapeHtml(priceText)}</div>
           <p style="margin:0; font-size:13px; color:var(--color-text-muted);">
-            Precio y disponibilidad referenciales, sujetos a confirmación directa del asesor.
+            Precio y disponibilidad referenciales, sujetos a confirmación directa con ${escapeHtml(config.nombre_asesor || FRONTEND_CONFIG.FALLBACK_ADVISOR_NAME)}.
           </p>
           <button type="button" class="btn btn-primary btn-block" data-action="add-cart" data-code="${escapeHtml(product.codigo)}">
             Agregar al carrito
           </button>
-          ${waUrl
-            ? `<a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-block">Consultar por WhatsApp</a>`
-            : `<button type="button" class="btn btn-secondary btn-block" disabled>WhatsApp pendiente de configurar</button>`
-          }
+          <div class="detail-wa-actions">
+            ${waInfoUrl
+              ? `<a href="${escapeHtml(waInfoUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-sm btn-block">Consultar información</a>`
+              : `<button type="button" class="btn btn-secondary btn-sm btn-block" disabled>WhatsApp no disponible</button>`
+            }
+            ${waAvailUrl
+              ? `<a href="${escapeHtml(waAvailUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm btn-block">Consultar disponibilidad</a>`
+              : ''
+            }
+          </div>
         </div>
       </div>
       <div>
@@ -249,6 +281,7 @@ export function renderCartDrawer(cart, config) {
   const totalEl = document.getElementById('cartTotal');
   const pendingNoteEl = document.getElementById('cartPendingNote');
   const checkoutBtn = document.getElementById('openCheckoutBtn');
+  const directWaBtn = document.getElementById('sendCartWhatsAppBtn');
   const clearBtn = document.getElementById('clearCartBtn');
 
   const totals = calculateCartTotals(cart);
@@ -262,6 +295,7 @@ export function renderCartDrawer(cart, config) {
     if (totalEl) totalEl.textContent = formatPrice(0, config.simbolo_moneda, config.moneda);
     if (pendingNoteEl) pendingNoteEl.classList.add('hidden');
     if (checkoutBtn) checkoutBtn.disabled = true;
+    if (directWaBtn) directWaBtn.disabled = true;
     if (clearBtn) clearBtn.disabled = true;
     return;
   }
@@ -307,6 +341,7 @@ export function renderCartDrawer(cart, config) {
     pendingNoteEl.classList.toggle('hidden', !totals.hasPendingPrices);
   }
   if (checkoutBtn) checkoutBtn.disabled = false;
+  if (directWaBtn) directWaBtn.disabled = false;
   if (clearBtn) clearBtn.disabled = false;
 }
 
@@ -315,10 +350,13 @@ export function renderCheckoutSummary(cart, config) {
   if (!container) return;
   const totals = calculateCartTotals(cart);
   const rows = cart
-    .map(
-      (item) =>
-        `<li><strong>${escapeHtml(item.nombre)}</strong> (${escapeHtml(item.codigo)}) — Cant: ${item.cantidad} · ${escapeHtml(formatPrice(item.precio, config.simbolo_moneda, config.moneda))}</li>`
-    )
+    .map((item) => {
+      const sub =
+        typeof item.precio === 'number'
+          ? formatPrice(item.precio * item.cantidad, config.simbolo_moneda, config.moneda)
+          : 'Pendiente';
+      return `<li><strong>${escapeHtml(item.nombre)}</strong> (${escapeHtml(item.codigo)}) — Cant: ${item.cantidad} · Subtotal: ${escapeHtml(sub)}</li>`;
+    })
     .join('');
 
   const totalStr =
@@ -337,19 +375,27 @@ export function renderOrderConfirmation(order, config) {
   const body = document.getElementById('confirmationBody');
   if (!modal || !body) return;
 
+  const waNumber = config.whatsapp_numero || FRONTEND_CONFIG.FALLBACK_WHATSAPP_NUMBER;
   const waMessage = buildOrderWhatsAppMessage(order, config);
-  const waUrl = buildWhatsAppUrl(config.whatsapp_numero, waMessage);
+  const waUrl = buildWhatsAppUrl(waNumber, waMessage);
 
   const itemsHtml = (order.items || [])
-    .map(
-      (it) => `
+    .map((it) => {
+      const subVal =
+        typeof it.subtotal === 'number'
+          ? it.subtotal
+          : typeof it.precioUnitario === 'number'
+            ? it.precioUnitario * it.cantidad
+            : null;
+      return `
       <tr>
         <td>${escapeHtml(it.nombre)}<br><small style="color:var(--color-text-muted);">${escapeHtml(it.modelo)}</small></td>
         <td>${it.cantidad}</td>
         <td>${escapeHtml(formatPrice(it.precioUnitario, config.simbolo_moneda, config.moneda))}</td>
+        <td>${escapeHtml(formatPrice(subVal, config.simbolo_moneda, config.moneda))}</td>
       </tr>
-    `
-    )
+    `;
+    })
     .join('');
 
   const totalText =
@@ -359,7 +405,7 @@ export function renderOrderConfirmation(order, config) {
 
   body.innerHTML = `
     <div class="alert alert-success" style="margin-bottom:16px;">
-      Tu solicitud fue registrada correctamente. Este envío representa una <strong>solicitud pendiente de confirmación</strong> por parte del asesor (no procesa pagos automáticos).
+      Tu solicitud fue registrada correctamente. Este envío representa una <strong>solicitud pendiente de confirmación</strong> con ${escapeHtml(config.nombre_asesor || FRONTEND_CONFIG.FALLBACK_ADVISOR_NAME)} (no procesa pagos automáticos).
     </div>
     <p style="margin:0 0 6px;"><strong>Número de solicitud:</strong> <code>${escapeHtml(order.id)}</code></p>
     <p style="margin:0 0 6px;"><strong>Cliente:</strong> ${escapeHtml(order.nombre)} · <strong>Teléfono:</strong> ${escapeHtml(order.telefono)}</p>
@@ -367,7 +413,7 @@ export function renderOrderConfirmation(order, config) {
 
     <table class="specs-table" style="margin-bottom:14px;">
       <thead>
-        <tr><th>Equipo</th><th>Cant.</th><th>Precio unit.</th></tr>
+        <tr><th>Equipo</th><th>Cant.</th><th>Precio unit.</th><th>Subtotal</th></tr>
       </thead>
       <tbody>${itemsHtml}</tbody>
     </table>
@@ -379,7 +425,7 @@ export function renderOrderConfirmation(order, config) {
     <div style="display:flex; flex-direction:column; gap:10px;">
       ${waUrl
         ? `<a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-lg btn-block">Enviar solicitud por WhatsApp</a>`
-        : `<div class="alert alert-info">El número de WhatsApp del asesor aún no está configurado en Google Sheets. Comparte tu número de solicitud (<code>${escapeHtml(order.id)}</code>) directamente con tu asesor.</div>`
+        : `<div class="alert alert-info">Comparte tu número de solicitud (<code>${escapeHtml(order.id)}</code>) directamente con tu asesor.</div>`
       }
       <button type="button" class="btn btn-secondary btn-block" id="closeConfirmationDoneBtn">Volver al catálogo</button>
     </div>

@@ -1,10 +1,11 @@
 /**
  * main.js
  * Orquestador de la tienda pública: carga del catálogo desde Google Sheets,
- * interacción de filtros, ficha técnica, carrito, solicitud y confirmación.
+ * interacción de filtros, ficha técnica, carrito, envío directo a WhatsApp y registro de solicitud.
  */
+import { FRONTEND_CONFIG } from './config.js';
 import { fetchPublicCatalog, postApiAction } from './api.js';
-import { appState, saveCartToStorage } from './store.js';
+import { appState, mergeStoreConfig, saveCartToStorage } from './store.js';
 import { extractFilterOptions, filterAndSortProducts } from './catalog.js';
 import {
   addItemToCart,
@@ -14,6 +15,7 @@ import {
   updateCartItemQuantity
 } from './cart.js';
 import { validateCheckoutForm } from './validation.js';
+import { buildDirectCartWhatsAppMessage, buildWhatsAppUrl, generateCartRequestCode } from './whatsapp.js';
 import {
   populateSelectOptions,
   renderCartDrawer,
@@ -49,7 +51,7 @@ async function initStore() {
   try {
     const data = await fetchPublicCatalog();
     appState.products = Array.isArray(data.products) ? data.products : [];
-    appState.config = { ...appState.config, ...(data.config || {}) };
+    appState.config = mergeStoreConfig(appState.config, data.config || {});
     appState.cart = syncCartWithCatalog(appState.cart, appState.products);
     saveCartToStorage(appState.cart);
     appState.error = null;
@@ -203,10 +205,35 @@ function bindEvents() {
     showToast('Carrito vaciado.');
   });
 
-  // Abrir formulario de solicitud
+  // Envío directo del carrito completo a WhatsApp
+  document.getElementById('sendCartWhatsAppBtn')?.addEventListener('click', () => {
+    if (appState.cart.length === 0) return;
+    const quickName = document.getElementById('cartQuickClientName')?.value.trim() || '';
+    const waNumber = appState.config.whatsapp_numero || FRONTEND_CONFIG.FALLBACK_WHATSAPP_NUMBER;
+    const requestCode = generateCartRequestCode();
+    const message = buildDirectCartWhatsAppMessage(
+      appState.cart,
+      { clientName: quickName, requestCode },
+      appState.config
+    );
+    const waUrl = buildWhatsAppUrl(waNumber, message);
+    if (!waUrl) {
+      showToast('Número de WhatsApp no disponible.');
+      return;
+    }
+    window.open(waUrl, '_blank', 'noopener,noreferrer');
+    showToast(`Solicitud ${requestCode} lista en WhatsApp.`);
+  });
+
+  // Abrir formulario de solicitud formal (registra en Google Sheets + WhatsApp)
   const checkoutModal = document.getElementById('checkoutModal');
   document.getElementById('openCheckoutBtn')?.addEventListener('click', () => {
     if (appState.cart.length === 0) return;
+    const quickName = document.getElementById('cartQuickClientName')?.value.trim() || '';
+    const clientNameInput = document.getElementById('clientName');
+    if (quickName && clientNameInput && !clientNameInput.value) {
+      clientNameInput.value = quickName;
+    }
     cartDrawer?.classList.add('hidden');
     appState.checkoutOpenedAt = Date.now();
     renderCheckoutSummary(appState.cart, appState.config);
@@ -226,7 +253,7 @@ function bindEvents() {
     document.getElementById('confirmationModal')?.classList.add('hidden');
   });
 
-  // Envío del formulario de solicitud
+  // Envío del formulario de solicitud formal
   const checkoutForm = document.getElementById('checkoutForm');
   checkoutForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
