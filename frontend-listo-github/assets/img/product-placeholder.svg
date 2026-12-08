@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" role="img" aria-label="Imagen de equipo pendiente de confirmación">
+  <rect width="640" height="420" fill="#F1F5F9"/>
+  <rect x="170" y="96" width="300" height="190" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="4"/>
+  <rect x="188" y="114" width="264" height="154" rx="6" fill="#E2E8F0"/>
+  <path d="M136 294h368l-18 22H154l-18-22z" fill="#94A3B8"/>
+  <rect x="285" y="294" width="70" height="6" rx="3" fill="#CBD5E1"/>
+  <text x="320" y="356" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="15" font-weight="600" fill="#64748B">Fotografía pendiente de confirmación</text>
+</svg>

@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Panel Administrativo — TECNOMAX Asesoría</title>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/admin.css" />
+</head>
+<body>
+  <!-- Vista de inicio de sesión -->
+  <section id="loginView" class="admin-login-wrap">
+    <div class="login-card">
+      <img src="assets/img/logo-placeholder.svg" alt="TECNOMAX Asesoría" style="height:36px;" />
+      <h1>Panel privado del asesor</h1>
+      <p>Acceso exclusivo para gestionar solicitudes de clientes, catálogo y configuración comercial.</p>
+      <div id="loginError" class="alert alert-danger hidden" style="margin-bottom:14px;"></div>
+      <form id="adminLoginForm">
+        <div class="form-group">
+          <label for="loginUser" class="form-label">Usuario</label>
+          <input id="loginUser" type="text" class="form-control" required autocomplete="username" />
+        </div>
+        <div class="form-group">
+          <label for="loginPass" class="form-label">Contraseña</label>
+          <input id="loginPass" type="password" class="form-control" required autocomplete="current-password" />
+        </div>
+        <button type="submit" id="loginSubmitBtn" class="btn btn-primary btn-block btn-lg">Iniciar sesión</button>
+      </form>
+      <p style="margin:16px 0 0; text-align:center; font-size:13px;">
+        <a href="index.html">← Volver a la tienda pública</a>
+      </p>
+    </div>
+  </section>
+
+  <!-- Vista del panel autenticado -->
+  <div id="dashboardView" class="hidden">
+    <header class="admin-topbar">
+      <div class="container admin-topbar-inner">
+        <div>
+          <strong>Panel Administrativo — TECNOMAX Asesoría</strong>
+          <div style="font-size:12.5px; color:#94A3B8;">Sesión activa: <span id="adminUsernameLabel"></span></div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <a href="index.html" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">Ver tienda</a>
+          <button type="button" id="refreshAdminBtn" class="btn btn-secondary btn-sm">Actualizar</button>
+          <button type="button" id="clearCacheBtn" class="btn btn-secondary btn-sm">Sincronizar caché</button>
+          <button type="button" id="logoutBtn" class="btn btn-primary btn-sm">Cerrar sesión</button>
+        </div>
+      </div>
+    </header>
+
+    <nav class="admin-tabs" aria-label="Secciones administrativas">
+      <div class="container tabs-list">
+        <button type="button" class="tab-btn active" data-tab="tabResumen">Resumen y estadísticas</button>
+        <button type="button" class="tab-btn" data-tab="tabSolicitudes">Solicitudes recibidas</button>
+        <button type="button" class="tab-btn" data-tab="tabCatalogo">Gestión de catálogo</button>
+        <button type="button" class="tab-btn" data-tab="tabConfiguracion">Configuración comercial</button>
+      </div>
+    </nav>
+
+    <main class="container admin-main">
+      <!-- Pestaña 1: Resumen -->
+      <section id="tabResumen" class="tab-section">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Total solicitudes</div>
+            <div id="kpiTotalOrders" class="kpi-value">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Solicitudes pendientes</div>
+            <div id="kpiPendingOrders" class="kpi-value">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Ventas concretadas</div>
+            <div id="kpiWonOrders" class="kpi-value">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Monto estimado acumulado</div>
+            <div id="kpiEstimatedTotal" class="kpi-value">$0.00</div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-card-header">
+            <h2>Productos más solicitados</h2>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Código</th>
+                  <th>Equipo</th>
+                  <th>Solicitudes</th>
+                  <th>Unidades totales</th>
+                </tr>
+              </thead>
+              <tbody id="topProductsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pestaña 2: Solicitudes -->
+      <section id="tabSolicitudes" class="tab-section hidden">
+        <div class="panel-card">
+          <div class="panel-card-header">
+            <h2>Solicitudes de clientes</h2>
+            <select id="orderStatusFilter" class="form-control" style="width:auto;">
+              <option value="">Todos los estados</option>
+              <option value="Nueva solicitud">Nueva solicitud</option>
+              <option value="Contactado">Contactado</option>
+              <option value="En negociación">En negociación</option>
+              <option value="Venta concretada">Venta concretada</option>
+              <option value="No concretada">No concretada</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ID / Fecha</th>
+                  <th>Cliente</th>
+                  <th>Equipos solicitados</th>
+                  <th>Total estimado</th>
+                  <th>Estado</th>
+                  <th>Observaciones</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody id="ordersTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pestaña 3: Catálogo -->
+      <section id="tabCatalogo" class="tab-section hidden">
+        <div class="panel-card">
+          <div class="panel-card-header">
+            <h2>Catálogo de equipos (hoja PRODUCTOS)</h2>
+            <button type="button" id="newProductBtn" class="btn btn-primary btn-sm">+ Nuevo equipo</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Código</th>
+                  <th>Equipo</th>
+                  <th>Precio</th>
+                  <th>CPU / RAM</th>
+                  <th>Disponibilidad</th>
+                  <th>Estado</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody id="adminProductsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pestaña 4: Configuración -->
+      <section id="tabConfiguracion" class="tab-section hidden">
+        <div class="panel-card">
+          <div class="panel-card-header">
+            <h2>Configuración comercial y WhatsApp</h2>
+          </div>
+          <form id="adminConfigForm">
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label for="cfg_nombre_comercial" class="form-label">Nombre comercial</label>
+                <input id="cfg_nombre_comercial" type="text" class="form-control" />
+              </div>
+              <div class="form-group">
+                <label for="cfg_nombre_asesor" class="form-label">Nombre del asesor</label>
+                <input id="cfg_nombre_asesor" type="text" class="form-control" />
+              </div>
+              <div class="form-group">
+                <label for="cfg_whatsapp_numero" class="form-label">Número de WhatsApp (formato internacional sin +)</label>
+                <input id="cfg_whatsapp_numero" type="text" class="form-control" placeholder="Ej. 50588887777" />
+              </div>
+              <div class="form-group">
+                <label for="cfg_correo_contacto" class="form-label">Correo de contacto</label>
+                <input id="cfg_correo_contacto" type="email" class="form-control" />
+              </div>
+              <div class="form-group">
+                <label for="cfg_moneda" class="form-label">Código de moneda</label>
+                <input id="cfg_moneda" type="text" class="form-control" placeholder="USD o NIO" />
+              </div>
+              <div class="form-group">
+                <label for="cfg_simbolo_moneda" class="form-label">Símbolo de moneda</label>
+                <input id="cfg_simbolo_moneda" type="text" class="form-control" placeholder="$ o C$" />
+              </div>
+              <div class="form-group">
+                <label for="cfg_ubicacion_base" class="form-label">Ubicación / Zona de atención</label>
+                <input id="cfg_ubicacion_base" type="text" class="form-control" />
+              </div>
+              <div class="form-group">
+                <label for="cfg_horario_atencion" class="form-label">Horario de atención</label>
+                <input id="cfg_horario_atencion" type="text" class="form-control" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="cfg_mensaje_aviso_independiente" class="form-label">Aviso de canal independiente</label>
+              <textarea id="cfg_mensaje_aviso_independiente" rows="2" class="form-control"></textarea>
+            </div>
+            <button type="submit" id="saveConfigBtn" class="btn btn-primary">Guardar configuración</button>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal: Crear/Editar producto -->
+  <div id="productFormModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="productFormTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="productFormTitle">Equipo</h2>
+        <button type="button" id="closeProductFormModal" class="btn btn-secondary btn-sm">Cerrar</button>
+      </div>
+      <div class="modal-body">
+        <form id="adminProductForm">
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="prod_codigo" class="form-label">Código único *</label>
+              <input id="prod_codigo" type="text" class="form-control" required placeholder="Ej. TMX-NB-001" />
+            </div>
+            <div class="form-group">
+              <label for="prod_nombre" class="form-label">Nombre comercial *</label>
+              <input id="prod_nombre" type="text" class="form-control" required />
+            </div>
+            <div class="form-group">
+              <label for="prod_marca" class="form-label">Marca</label>
+              <input id="prod_marca" type="text" class="form-control" />
+            </div>
+            <div class="form-group">
+              <label for="prod_modelo" class="form-label">Modelo</label>
+              <input id="prod_modelo" type="text" class="form-control" />
+            </div>
+            <div class="form-group">
+              <label for="prod_precio" class="form-label">Precio (dejar vacío si está pendiente)</label>
+              <input id="prod_precio" type="number" min="0" step="0.01" class="form-control" />
+            </div>
+            <div class="form-group">
+              <label for="prod_imagen" class="form-label">URL de fotografía (HTTPS o assets/...)</label>
+              <input id="prod_imagen" type="text" class="form-control" />
+            </div>
+            <div class="form-group">
+              <label for="prod_procesador" class="form-label">Procesador</label>
+              <input id="prod_procesador" type="text" class="form-control" />
+            </div>
+            <div class="form-group">
+              <label for="prod_ram" class="form-label">Memoria RAM</label>
+              <input id="prod_ram" type="text" class="form-control" />
+            </div>
+            <div class="form-group">
+              <label for="prod_almacenamiento" class="form-label">Almacenamiento</label>
+              <input id="prod_almacenamiento" type="text" class="form-control" />
+            </div>
+            <div class="form-group">
+              <label for="prod_tipoAlmacenamiento" class="form-label">Tipo de almacenamiento</label>
+              <input id="prod_tipoAlmacenamiento" type="text" class="form-control" placeholder="SSD NVMe, SSD SATA, HDD..." />
+            </div>
+            <div class="form-group">
+              <label for="prod_graficos" class="form-label">Tarjeta gráfica</label>
+              <input id="prod_graficos" type="text" class="form-control" />
+            </div>
+            <div class="form-group">
+              <label for="prod_pantalla" class="form-label">Tamaño de pantalla</label>
+              <input id="prod_pantalla" type="text" class="form-control" />
+            </div>
+            <div class="form-group">
+              <label for="prod_sistemaOperativo" class="form-label">Sistema operativo</label>
+              <input id="prod_sistemaOperativo" type="text" class="form-control" />
+            </div>
+            <div class="form-group">
+              <label for="prod_categoria" class="form-label">Categoría</label>
+              <input id="prod_categoria" type="text" class="form-control" placeholder="Laptops, Escritorio, Gaming..." />
+            </div>
+            <div class="form-group">
+              <label for="prod_disponibilidad" class="form-label">Disponibilidad</label>
+              <select id="prod_disponibilidad" class="form-control">
+                <option value="Disponible">Disponible</option>
+                <option value="Bajo pedido">Bajo pedido</option>
+                <option value="Agotado">Agotado</option>
+                <option value="Pendiente de confirmación">Pendiente de confirmación</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="prod_estadoProducto" class="form-label">Estado en catálogo</label>
+              <select id="prod_estadoProducto" class="form-control">
+                <option value="Activo">Activo</option>
+                <option value="Inactivo">Inactivo</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="prod_descripcion" class="form-label">Descripción comercial</label>
+            <textarea id="prod_descripcion" rows="3" class="form-control"></textarea>
+          </div>
+          <div class="form-group" style="flex-direction:row; align-items:center; gap:8px;">
+            <input id="prod_destacado" type="checkbox" />
+            <label for="prod_destacado" class="form-label" style="margin:0;">Mostrar en sección de computadoras destacadas</label>
+          </div>
+          <button type="submit" id="saveProductBtn" class="btn btn-primary btn-block">Guardar equipo</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="js/admin.js"></script>
+</body>
+</html>

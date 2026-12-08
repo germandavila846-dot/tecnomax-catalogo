@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 44" role="img" aria-label="TECNOMAX Asesor Comercial">
+  <defs>
+    <linearGradient id="tmGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B4F9E"/>
+      <stop offset="100%" stop-color="#0284C7"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="4" width="36" height="36" rx="9" fill="url(#tmGrad)"/>
+  <path d="M12 15h16v3.5h-6.2V31h-3.6V18.5H12V15z" fill="#FFFFFF"/>
+  <circle cx="31" cy="29" r="2.5" fill="#38BDF8"/>
+  <text x="48" y="23" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="18" font-weight="800" letter-spacing="0.04em" fill="#0F172A">TECNOMAX</text>
+  <text x="48" y="36" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="9.5" font-weight="600" letter-spacing="0.09em" fill="#475569">ASESORÍA COMERCIAL</text>
+</svg>

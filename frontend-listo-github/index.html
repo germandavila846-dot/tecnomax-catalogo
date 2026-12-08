@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TECNOMAX — Catálogo de Asesoría Comercial</title>
+  <meta name="description" content="Consulta computadoras y equipos tecnológicos disponibles con asesoría comercial personalizada. Compara especificaciones y envía tu solicitud directa por WhatsApp." />
+  <meta property="og:title" content="TECNOMAX — Catálogo de Asesoría Comercial" />
+  <meta property="og:description" content="Explora computadoras, compara características técnicas y envía tu solicitud de compra con seguimiento personalizado." />
+  <meta property="og:type" content="website" />
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/store.css" />
+</head>
+<body>
+  <div class="top-disclaimer" role="note">
+    <div class="container">
+      <span id="topDisclaimerText">Portal comercial personal de un asesor de ventas de TECNOMAX. No es el sitio web oficial de la empresa.</span>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#inicio" class="brand-link" aria-label="Inicio">
+        <img src="assets/img/logo-placeholder.svg" alt="TECNOMAX Asesoría Comercial" class="brand-logo" />
+      </a>
+
+      <nav class="main-nav" aria-label="Navegación principal">
+        <a href="#inicio">Inicio</a>
+        <a href="#destacados">Destacados</a>
+        <a href="#catalogo">Catálogo</a>
+        <a href="#asesoria">Asesoría</a>
+        <a href="#contacto">Contacto</a>
+      </nav>
+
+      <div class="header-actions">
+        <a id="headerWhatsAppBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-sm hidden">
+          WhatsApp
+        </a>
+        <button type="button" id="openCartBtn" class="btn btn-primary btn-sm cart-trigger" aria-label="Abrir carrito de solicitud">
+          Carrito <span id="cartBadge" class="cart-badge">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="inicio">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <span class="hero-eyebrow">Atención comercial personalizada · TECNOMAX</span>
+          <h1>Encuentra el equipo ideal con asesoría directa y transparente</h1>
+          <p class="hero-lead">
+            Explora el catálogo actualizado de computadoras, compara sus especificaciones técnicas y envía tu solicitud de compra directamente por WhatsApp para confirmar disponibilidad y condiciones.
+          </p>
+          <form id="heroSearchForm" class="hero-search" role="search">
+            <label for="heroSearchInput" class="sr-only">Buscar computadoras</label>
+            <input id="heroSearchInput" type="search" placeholder="Buscar por marca, procesador, RAM o modelo..." autocomplete="off" />
+            <button type="submit" class="btn btn-primary">Buscar</button>
+          </form>
+        </div>
+
+        <aside class="hero-card" aria-label="Cómo realizar una solicitud">
+          <h2>¿Cómo funciona tu solicitud?</h2>
+          <ol class="hero-steps">
+            <li>Explora y filtra equipos según procesador, RAM, almacenamiento o presupuesto.</li>
+            <li>Agrega los modelos de tu interés al carrito para comparar tu total estimado.</li>
+            <li>Completa tus datos para generar un número único de solicitud.</li>
+            <li>Envía el resumen a mi WhatsApp para confirmar stock y condiciones reales.</li>
+          </ol>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section" aria-label="Categorías">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Categorías</h2>
+            <p class="section-subtitle">Selecciona una categoría para filtrar el catálogo al instante.</p>
+          </div>
+        </div>
+        <div id="categoryChips" class="category-chips"></div>
+      </div>
+    </section>
+
+    <section id="destacados" class="section hidden" style="padding-top: 0;">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Computadoras destacadas</h2>
+            <p class="section-subtitle">Selección de equipos recomendados disponibles en el catálogo actual.</p>
+          </div>
+        </div>
+        <div id="featuredGrid" class="products-grid"></div>
+      </div>
+    </section>
+
+    <section id="catalogo" class="section" style="padding-top: 12px;">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Catálogo de computadoras</h2>
+            <p class="section-subtitle">Información sincronizada con el inventario del asesor. Los datos faltantes se muestran como pendientes de confirmación.</p>
+          </div>
+        </div>
+
+        <div class="catalog-layout">
+          <aside class="filters-panel" aria-label="Filtros de catálogo">
+            <div class="filters-header">
+              <h3>Filtros</h3>
+              <button type="button" id="resetFiltersBtn" class="btn btn-secondary btn-sm">Limpiar</button>
+            </div>
+
+            <div class="form-group">
+              <label for="filterSearch" class="form-label">Buscar equipo</label>
+              <input id="filterSearch" type="search" class="form-control" placeholder="Modelo, código, GPU..." />
+            </div>
+
+            <div class="form-group">
+              <label for="filterBrand" class="form-label">Marca</label>
+              <select id="filterBrand" class="form-control"></select>
+            </div>
+
+            <div class="form-group">
+              <span class="form-label">Rango de precio</span>
+              <div class="price-range-row">
+                <input id="filterMinPrice" type="number" min="0" step="any" class="form-control" placeholder="Mín." aria-label="Precio mínimo" />
+                <input id="filterMaxPrice" type="number" min="0" step="any" class="form-control" placeholder="Máx." aria-label="Precio máximo" />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="filterCpu" class="form-label">Procesador</label>
+              <select id="filterCpu" class="form-control"></select>
+            </div>
+
+            <div class="form-group">
+              <label for="filterRam" class="form-label">Memoria RAM</label>
+              <select id="filterRam" class="form-control"></select>
+            </div>
+
+            <div class="form-group">
+              <label for="filterStorage" class="form-label">Almacenamiento</label>
+              <select id="filterStorage" class="form-control"></select>
+            </div>
+
+            <div class="form-group" style="margin-bottom:0;">
+              <label for="filterAvailability" class="form-label">Disponibilidad</label>
+              <select id="filterAvailability" class="form-control"></select>
+            </div>
+          </aside>
+
+          <div>
+            <div class="catalog-toolbar">
+              <span id="catalogCount" class="catalog-count">Cargando catálogo...</span>
+              <div class="sort-control">
+                <label for="sortSelect" class="form-label" style="margin:0;">Ordenar por:</label>
+                <select id="sortSelect" class="form-control" style="width:auto;">
+                  <option value="featured">Destacados</option>
+                  <option value="price_asc">Precio: menor a mayor</option>
+                  <option value="price_desc">Precio: mayor a menor</option>
+                  <option value="name_asc">Nombre (A–Z)</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="catalogGrid" class="products-grid"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="asesoria" class="section benefits-section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Ventajas de consultar mediante mi asesoría</h2>
+            <p class="section-subtitle">Acompañamiento claro desde la selección técnica hasta la confirmación final de tu pedido.</p>
+          </div>
+        </div>
+        <div class="benefits-grid">
+          <div class="benefit-card">
+            <h3>Orientación técnica honesta</h3>
+            <p>Te ayudo a comparar procesador, memoria y gráficos según el uso real que darás al equipo: estudio, oficina, diseño o programación.</p>
+          </div>
+          <div class="benefit-card">
+            <h3>Confirmación directa de stock</h3>
+            <p>Antes de cerrar cualquier compra, verifico contigo la disponibilidad actualizada y las condiciones comerciales vigentes.</p>
+          </div>
+          <div class="benefit-card">
+            <h3>Seguimiento ordenado por número</h3>
+            <p>Cada solicitud recibe un identificador único para dar seguimiento rápido por WhatsApp sin perder el detalle de los equipos cotizados.</p>
+          </div>
+          <div class="benefit-card">
+            <h3>Sin cobros automáticos en línea</h3>
+            <p>Esta tienda no procesa pagos ni solicita datos bancarios; tu solicitud se confirma directamente con tu asesor.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="contacto" class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <h3 id="footerStoreName">TECNOMAX — Asesoría Comercial</h3>
+          <p id="footerDisclaimer"></p>
+        </div>
+        <div>
+          <h3>Información de contacto</h3>
+          <ul id="footerContactList"></ul>
+        </div>
+        <div>
+          <h3>Accesos rápidos</h3>
+          <ul>
+            <li><a href="#catalogo">Ver catálogo de equipos</a></li>
+            <li><a href="#asesoria">Cómo funciona la asesoría</a></li>
+            <li><a href="admin.html">Acceso para asesor</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>Herramienta comercial independiente de asesor de ventas.</span>
+        <span>Precios y disponibilidad sujetos a confirmación.</span>
+      </div>
+    </div>
+  </footer>
+
+  <a id="floatingWhatsAppBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp floating-wa hidden" aria-label="Consultar por WhatsApp">
+    Consultar por WhatsApp
+  </a>
+
+  <!-- Modal: Ficha de producto -->
+  <div id="productModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="productModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="productModalTitle">Detalle del equipo</h2>
+        <button type="button" id="closeProductModal" class="btn btn-secondary btn-sm">Cerrar</button>
+      </div>
+      <div id="productModalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Drawer: Carrito de compras -->
+  <div id="cartDrawer" class="drawer-backdrop hidden" role="dialog" aria-modal="true" aria-label="Carrito de solicitud">
+    <div class="drawer-panel">
+      <div class="modal-header">
+        <h2>Tu carrito de solicitud</h2>
+        <button type="button" id="closeCartBtn" class="btn btn-secondary btn-sm">Cerrar</button>
+      </div>
+      <div id="cartBody" class="drawer-body"></div>
+      <div class="drawer-footer">
+        <div class="summary-row">
+          <span>Subtotal estimado</span>
+          <span id="cartSubtotal">$0.00 USD</span>
+        </div>
+        <div class="summary-row summary-total">
+          <span>Total estimado</span>
+          <span id="cartTotal">$0.00 USD</span>
+        </div>
+        <p id="cartPendingNote" class="form-hint hidden" style="margin:0 0 10px;">
+          Uno o más equipos tienen precio pendiente de confirmación.
+        </p>
+        <p class="form-hint" style="margin:0 0 12px;">
+          El envío de esta solicitud no procesa pagos; queda pendiente de confirmación por el asesor.
+        </p>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <button type="button" id="openCheckoutBtn" class="btn btn-primary btn-block" disabled>Finalizar solicitud</button>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <button type="button" id="continueShoppingBtn" class="btn btn-secondary btn-sm">Seguir viendo</button>
+            <button type="button" id="clearCartBtn" class="btn btn-danger-ghost btn-sm" disabled>Vaciar carrito</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Formulario de solicitud -->
+  <div id="checkoutModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="checkoutModalTitle">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2 id="checkoutModalTitle">Completar solicitud de compra</h2>
+        <button type="button" id="closeCheckoutModal" class="btn btn-secondary btn-sm">Cerrar</button>
+      </div>
+      <div class="modal-body">
+        <div id="checkoutItemsSummary" class="alert alert-info" style="margin-bottom:16px;"></div>
+        <div id="checkoutError" class="alert alert-danger hidden" style="margin-bottom:14px;"></div>
+
+        <form id="checkoutForm" novalidate>
+          <!-- Campo honeypot anti-spam oculto para usuarios reales -->
+          <div class="sr-only" aria-hidden="true">
+            <label for="hpWebsite">Sitio web</label>
+            <input id="hpWebsite" name="website" type="text" tabindex="-1" autocomplete="off" />
+          </div>
+
+          <div class="form-group">
+            <label for="clientName" class="form-label">Nombre completo *</label>
+            <input id="clientName" type="text" class="form-control" required maxlength="120" placeholder="Ej. Carlos Mendoza" />
+          </div>
+
+          <div class="form-group">
+            <label for="clientPhone" class="form-label">Número de teléfono / WhatsApp *</label>
+            <input id="clientPhone" type="tel" class="form-control" required maxlength="20" placeholder="Ej. 8888-7777 o +505 8888 7777" />
+          </div>
+
+          <div class="form-group">
+            <label for="clientCity" class="form-label">Ciudad o municipio *</label>
+            <input id="clientCity" type="text" class="form-control" required maxlength="100" placeholder="Ej. Managua, Masaya, León..." />
+          </div>
+
+          <div class="form-group">
+            <label for="clientNotes" class="form-label">Comentarios adicionales (opcional)</label>
+            <textarea id="clientNotes" rows="3" class="form-control" maxlength="500" placeholder="Indica si necesitas asesoría sobre algún uso específico o consulta adicional."></textarea>
+          </div>
+
+          <button type="submit" id="submitOrderBtn" class="btn btn-primary btn-lg btn-block">
+            Confirmar y generar solicitud
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Confirmación de solicitud -->
+  <div id="confirmationModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmationModalTitle">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2 id="confirmationModalTitle">Resumen de tu solicitud</h2>
+        <button type="button" id="closeConfirmationModal" class="btn btn-secondary btn-sm">Cerrar</button>
+      </div>
+      <div id="confirmationBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

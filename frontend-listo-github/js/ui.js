@@ -1,0 +1,389 @@
+/**
+ * ui.js
+ * Renderizado seguro de componentes de la tienda pública.
+ * Todo dato proveniente de Google Sheets o del usuario se escapa con escapeHtml().
+ */
+import { FRONTEND_CONFIG } from './config.js';
+import { displayOrPending, escapeHtml, formatPrice, safeImageUrl } from './validation.js';
+import { calculateCartTotals } from './cart.js';
+import { buildOrderWhatsAppMessage, buildProductInquiryMessage, buildWhatsAppUrl } from './whatsapp.js';
+
+export function showToast(message) {
+  const container = document.getElementById('toastContainer');
+  if (!container) return;
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.setAttribute('role', 'status');
+  el.textContent = message;
+  container.appendChild(el);
+  setTimeout(() => el.remove(), 3200);
+}
+
+function getAvailabilityBadgeClass(disponibilidad) {
+  const val = String(disponibilidad || '').toLowerCase();
+  if (val.includes('disponible')) return 'badge-success';
+  if (val.includes('agotado')) return 'badge-danger';
+  if (val.includes('pedido')) return 'badge-warning';
+  return 'badge-neutral';
+}
+
+export function renderStoreConfig(config) {
+  const disclaimerEl = document.getElementById('topDisclaimerText');
+  if (disclaimerEl) {
+    disclaimerEl.textContent = config.mensaje_aviso_independiente || FRONTEND_CONFIG.FALLBACK_DISCLAIMER;
+  }
+  const footerDisclaimer = document.getElementById('footerDisclaimer');
+  if (footerDisclaimer) {
+    footerDisclaimer.textContent = config.mensaje_aviso_independiente || FRONTEND_CONFIG.FALLBACK_DISCLAIMER;
+  }
+  const storeTitle = document.getElementById('footerStoreName');
+  if (storeTitle) {
+    storeTitle.textContent = config.nombre_comercial || FRONTEND_CONFIG.FALLBACK_STORE_NAME;
+  }
+
+  const contactList = document.getElementById('footerContactList');
+  if (contactList) {
+    const items = [];
+    if (config.nombre_asesor) items.push(`<li><strong>Asesor:</strong> ${escapeHtml(config.nombre_asesor)}</li>`);
+    if (config.whatsapp_numero) items.push(`<li><strong>WhatsApp:</strong> +${escapeHtml(config.whatsapp_numero)}</li>`);
+    if (config.correo_contacto) items.push(`<li><strong>Correo:</strong> ${escapeHtml(config.correo_contacto)}</li>`);
+    if (config.ubicacion_base) items.push(`<li><strong>Ubicación:</strong> ${escapeHtml(config.ubicacion_base)}</li>`);
+    if (config.horario_atencion) items.push(`<li><strong>Horario:</strong> ${escapeHtml(config.horario_atencion)}</li>`);
+    if (items.length === 0) {
+      items.push('<li>Datos de contacto pendientes de configurar en la hoja CONFIGURACION.</li>');
+    }
+    contactList.innerHTML = items.join('');
+  }
+
+  // Botones directos de WhatsApp (header y flotante)
+  const genericUrl = buildWhatsAppUrl(
+    config.whatsapp_numero,
+    'Hola, me gustaría recibir asesoría sobre las computadoras disponibles en el catálogo.'
+  );
+  ['headerWhatsAppBtn', 'floatingWhatsAppBtn'].forEach((id) => {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    if (genericUrl) {
+      btn.href = genericUrl;
+      btn.classList.remove('hidden');
+    } else {
+      btn.classList.add('hidden');
+    }
+  });
+}
+
+export function renderCategoryChips(categories, activeCategory) {
+  const container = document.getElementById('categoryChips');
+  if (!container) return;
+
+  const chips = [
+    `<button type="button" class="chip ${activeCategory === '' ? 'active' : ''}" data-category="">Todas</button>`
+  ];
+  for (const cat of categories) {
+    const active = activeCategory === cat ? 'active' : '';
+    chips.push(
+      `<button type="button" class="chip ${active}" data-category="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`
+    );
+  }
+  container.innerHTML = chips.join('');
+}
+
+export function populateSelectOptions(selectId, values, currentValue, defaultLabel) {
+  const select = document.getElementById(selectId);
+  if (!select) return;
+  const options = [`<option value="">${escapeHtml(defaultLabel)}</option>`];
+  for (const val of values) {
+    const selected = val === currentValue ? 'selected' : '';
+    options.push(`<option value="${escapeHtml(val)}" ${selected}>${escapeHtml(val)}</option>`);
+  }
+  select.innerHTML = options.join('');
+}
+
+function createProductCardHtml(product, config) {
+  const imgUrl = safeImageUrl(product.imagen, FRONTEND_CONFIG.PLACEHOLDER_IMAGE);
+  const priceText = formatPrice(product.precio, config.simbolo_moneda, config.moneda);
+  const hasPrice = typeof product.precio === 'number';
+  const availClass = getAvailabilityBadgeClass(product.disponibilidad);
+
+  return `
+    <article class="product-card">
+      <div class="product-media">
+        <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(displayOrPending(product.nombre))}" loading="lazy" />
+        <div class="product-badges">
+          <span class="badge ${availClass}">${escapeHtml(displayOrPending(product.disponibilidad))}</span>
+          ${product.destacado ? '<span class="badge badge-info">Destacado</span>' : ''}
+        </div>
+      </div>
+      <div class="product-body">
+        <span class="product-brand">${escapeHtml(displayOrPending(product.marca))} · ${escapeHtml(displayOrPending(product.codigo))}</span>
+        <h3 class="product-title">${escapeHtml(displayOrPending(product.nombre))}</h3>
+        <ul class="product-specs-mini">
+          <li><strong>CPU:</strong> ${escapeHtml(displayOrPending(product.procesador))}</li>
+          <li><strong>RAM:</strong> ${escapeHtml(displayOrPending(product.ram))}</li>
+          <li><strong>Almacenamiento:</strong> ${escapeHtml(displayOrPending(product.almacenamiento))}${product.tipoAlmacenamiento ? ' (' + escapeHtml(product.tipoAlmacenamiento) + ')' : ''}</li>
+        </ul>
+        <div class="product-footer">
+          <div class="${hasPrice ? 'product-price' : 'product-price-pending'}">${escapeHtml(priceText)}</div>
+          <div class="product-actions">
+            <button type="button" class="btn btn-secondary btn-sm" data-action="view-product" data-code="${escapeHtml(product.codigo)}">Ver ficha</button>
+            <button type="button" class="btn btn-primary btn-sm" data-action="add-cart" data-code="${escapeHtml(product.codigo)}">Agregar</button>
+          </div>
+        </div>
+      </div>
+    </article>
+  `;
+}
+
+export function renderFeaturedProducts(products, config) {
+  const section = document.getElementById('featuredSection');
+  const grid = document.getElementById('featuredGrid');
+  if (!section || !grid) return;
+
+  const featured = products.filter((p) => p.destacado).slice(0, 4);
+  if (featured.length === 0) {
+    section.classList.add('hidden');
+    return;
+  }
+  section.classList.remove('hidden');
+  grid.innerHTML = featured.map((p) => createProductCardHtml(p, config)).join('');
+}
+
+export function renderCatalogGrid(products, config, loading, error) {
+  const grid = document.getElementById('catalogGrid');
+  const countEl = document.getElementById('catalogCount');
+  if (!grid || !countEl) return;
+
+  if (loading) {
+    countEl.textContent = 'Cargando catálogo...';
+    grid.innerHTML = '<div class="empty-state"><h3>Consultando inventario...</h3><p>Conectando con el catálogo actualizado.</p></div>';
+    return;
+  }
+
+  if (error) {
+    countEl.textContent = 'Catálogo no disponible';
+    grid.innerHTML = `<div class="empty-state"><h3>No se pudo cargar el catálogo</h3><p>${escapeHtml(error)}</p></div>`;
+    return;
+  }
+
+  countEl.textContent = `${products.length} ${products.length === 1 ? 'equipo encontrado' : 'equipos encontrados'}`;
+
+  if (products.length === 0) {
+    grid.innerHTML = `
+      <div class="empty-state">
+        <h3>No hay equipos que coincidan con tu búsqueda</h3>
+        <p>Ajusta los filtros aplicados o verifica que el catálogo tenga equipos activos en Google Sheets.</p>
+      </div>
+    `;
+    return;
+  }
+
+  grid.innerHTML = products.map((p) => createProductCardHtml(p, config)).join('');
+}
+
+export function renderProductDetailModal(product, config) {
+  const modal = document.getElementById('productModal');
+  const titleEl = document.getElementById('productModalTitle');
+  const bodyEl = document.getElementById('productModalBody');
+  if (!modal || !titleEl || !bodyEl) return;
+
+  const imgUrl = safeImageUrl(product.imagen, FRONTEND_CONFIG.PLACEHOLDER_IMAGE);
+  const priceText = formatPrice(product.precio, config.simbolo_moneda, config.moneda);
+  const waMessage = buildProductInquiryMessage(product, config);
+  const waUrl = buildWhatsAppUrl(config.whatsapp_numero, waMessage);
+
+  titleEl.textContent = displayOrPending(product.nombre);
+
+  bodyEl.innerHTML = `
+    <div class="detail-grid">
+      <div>
+        <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(displayOrPending(product.nombre))}" style="width:100%; border-radius:12px; border:1px solid var(--color-border);" />
+        <div style="margin-top:14px; display:flex; flex-direction:column; gap:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <span class="badge ${getAvailabilityBadgeClass(product.disponibilidad)}">${escapeHtml(displayOrPending(product.disponibilidad))}</span>
+            <span class="badge badge-neutral">Código: ${escapeHtml(displayOrPending(product.codigo))}</span>
+          </div>
+          <div class="${typeof product.precio === 'number' ? 'product-price' : 'product-price-pending'}">${escapeHtml(priceText)}</div>
+          <p style="margin:0; font-size:13px; color:var(--color-text-muted);">
+            Precio y disponibilidad referenciales, sujetos a confirmación directa del asesor.
+          </p>
+          <button type="button" class="btn btn-primary btn-block" data-action="add-cart" data-code="${escapeHtml(product.codigo)}">
+            Agregar al carrito
+          </button>
+          ${waUrl
+            ? `<a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-block">Consultar por WhatsApp</a>`
+            : `<button type="button" class="btn btn-secondary btn-block" disabled>WhatsApp pendiente de configurar</button>`
+          }
+        </div>
+      </div>
+      <div>
+        <h3 style="margin:0 0 8px; font-size:16px;">Descripción comercial</h3>
+        <p style="margin:0 0 16px; color:var(--color-text-secondary); font-size:14px;">
+          ${escapeHtml(displayOrPending(product.descripcion))}
+        </p>
+        <h3 style="margin:0 0 6px; font-size:16px;">Especificaciones técnicas</h3>
+        <table class="specs-table">
+          <tbody>
+            <tr><th>Marca</th><td>${escapeHtml(displayOrPending(product.marca))}</td></tr>
+            <tr><th>Modelo</th><td>${escapeHtml(displayOrPending(product.modelo))}</td></tr>
+            <tr><th>Categoría</th><td>${escapeHtml(displayOrPending(product.categoria))}</td></tr>
+            <tr><th>Procesador</th><td>${escapeHtml(displayOrPending(product.procesador))}</td></tr>
+            <tr><th>Memoria RAM</th><td>${escapeHtml(displayOrPending(product.ram))}</td></tr>
+            <tr><th>Almacenamiento</th><td>${escapeHtml(displayOrPending(product.almacenamiento))}</td></tr>
+            <tr><th>Tipo de almacenamiento</th><td>${escapeHtml(displayOrPending(product.tipoAlmacenamiento))}</td></tr>
+            <tr><th>Tarjeta gráfica</th><td>${escapeHtml(displayOrPending(product.graficos))}</td></tr>
+            <tr><th>Tamaño de pantalla</th><td>${escapeHtml(displayOrPending(product.pantalla))}</td></tr>
+            <tr><th>Sistema operativo</th><td>${escapeHtml(displayOrPending(product.sistemaOperativo))}</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  modal.classList.remove('hidden');
+}
+
+export function renderCartDrawer(cart, config) {
+  const badgeEl = document.getElementById('cartBadge');
+  const bodyEl = document.getElementById('cartBody');
+  const subtotalEl = document.getElementById('cartSubtotal');
+  const totalEl = document.getElementById('cartTotal');
+  const pendingNoteEl = document.getElementById('cartPendingNote');
+  const checkoutBtn = document.getElementById('openCheckoutBtn');
+  const clearBtn = document.getElementById('clearCartBtn');
+
+  const totals = calculateCartTotals(cart);
+  if (badgeEl) badgeEl.textContent = String(totals.totalItems);
+
+  if (cart.length === 0) {
+    if (bodyEl) {
+      bodyEl.innerHTML = '<div class="empty-state"><h3>Tu carrito está vacío</h3><p>Agrega equipos del catálogo para preparar tu solicitud de compra.</p></div>';
+    }
+    if (subtotalEl) subtotalEl.textContent = formatPrice(0, config.simbolo_moneda, config.moneda);
+    if (totalEl) totalEl.textContent = formatPrice(0, config.simbolo_moneda, config.moneda);
+    if (pendingNoteEl) pendingNoteEl.classList.add('hidden');
+    if (checkoutBtn) checkoutBtn.disabled = true;
+    if (clearBtn) clearBtn.disabled = true;
+    return;
+  }
+
+  if (bodyEl) {
+    bodyEl.innerHTML = cart
+      .map((item) => {
+        const unitText = formatPrice(item.precio, config.simbolo_moneda, config.moneda);
+        const lineSubtotal =
+          typeof item.precio === 'number'
+            ? formatPrice(item.precio * item.cantidad, config.simbolo_moneda, config.moneda)
+            : 'Pendiente';
+
+        return `
+          <div class="cart-item">
+            <div>
+              <p class="cart-item-title">${escapeHtml(item.nombre)}</p>
+              <div class="cart-item-meta">${escapeHtml(item.codigo)} · Unitario: ${escapeHtml(unitText)}</div>
+              <div class="qty-controls">
+                <button type="button" class="qty-btn" data-cart-action="dec" data-code="${escapeHtml(item.codigo)}" aria-label="Reducir cantidad">−</button>
+                <span>${item.cantidad}</span>
+                <button type="button" class="qty-btn" data-cart-action="inc" data-code="${escapeHtml(item.codigo)}" aria-label="Aumentar cantidad">+</button>
+                <button type="button" class="btn btn-danger-ghost btn-sm" data-cart-action="remove" data-code="${escapeHtml(item.codigo)}">Eliminar</button>
+              </div>
+            </div>
+            <div style="text-align:right; font-weight:700; font-size:13.5px; white-space:nowrap;">
+              ${escapeHtml(lineSubtotal)}
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+  }
+
+  const totalText =
+    totals.hasPendingPrices && totals.totalEstimado === 0
+      ? 'Pendiente de confirmación'
+      : formatPrice(totals.totalEstimado, config.simbolo_moneda, config.moneda);
+
+  if (subtotalEl) subtotalEl.textContent = totalText;
+  if (totalEl) totalEl.textContent = totalText;
+  if (pendingNoteEl) {
+    pendingNoteEl.classList.toggle('hidden', !totals.hasPendingPrices);
+  }
+  if (checkoutBtn) checkoutBtn.disabled = false;
+  if (clearBtn) clearBtn.disabled = false;
+}
+
+export function renderCheckoutSummary(cart, config) {
+  const container = document.getElementById('checkoutItemsSummary');
+  if (!container) return;
+  const totals = calculateCartTotals(cart);
+  const rows = cart
+    .map(
+      (item) =>
+        `<li><strong>${escapeHtml(item.nombre)}</strong> (${escapeHtml(item.codigo)}) — Cant: ${item.cantidad} · ${escapeHtml(formatPrice(item.precio, config.simbolo_moneda, config.moneda))}</li>`
+    )
+    .join('');
+
+  const totalStr =
+    totals.hasPendingPrices && totals.totalEstimado === 0
+      ? 'Pendiente de confirmación'
+      : formatPrice(totals.totalEstimado, config.simbolo_moneda, config.moneda);
+
+  container.innerHTML = `
+    <ul style="margin:0 0 10px; padding-left:18px; font-size:13.5px;">${rows}</ul>
+    <div style="font-weight:700; color:var(--color-primary);">Total estimado: ${escapeHtml(totalStr)}</div>
+  `;
+}
+
+export function renderOrderConfirmation(order, config) {
+  const modal = document.getElementById('confirmationModal');
+  const body = document.getElementById('confirmationBody');
+  if (!modal || !body) return;
+
+  const waMessage = buildOrderWhatsAppMessage(order, config);
+  const waUrl = buildWhatsAppUrl(config.whatsapp_numero, waMessage);
+
+  const itemsHtml = (order.items || [])
+    .map(
+      (it) => `
+      <tr>
+        <td>${escapeHtml(it.nombre)}<br><small style="color:var(--color-text-muted);">${escapeHtml(it.modelo)}</small></td>
+        <td>${it.cantidad}</td>
+        <td>${escapeHtml(formatPrice(it.precioUnitario, config.simbolo_moneda, config.moneda))}</td>
+      </tr>
+    `
+    )
+    .join('');
+
+  const totalText =
+    order.tienePrecioPendiente && (!order.totalEstimado || order.totalEstimado === 0)
+      ? 'Pendiente de confirmación'
+      : formatPrice(order.totalEstimado, config.simbolo_moneda, config.moneda);
+
+  body.innerHTML = `
+    <div class="alert alert-success" style="margin-bottom:16px;">
+      Tu solicitud fue registrada correctamente. Este envío representa una <strong>solicitud pendiente de confirmación</strong> por parte del asesor (no procesa pagos automáticos).
+    </div>
+    <p style="margin:0 0 6px;"><strong>Número de solicitud:</strong> <code>${escapeHtml(order.id)}</code></p>
+    <p style="margin:0 0 6px;"><strong>Cliente:</strong> ${escapeHtml(order.nombre)} · <strong>Teléfono:</strong> ${escapeHtml(order.telefono)}</p>
+    <p style="margin:0 0 14px;"><strong>Ciudad/Municipio:</strong> ${escapeHtml(order.ciudad)}</p>
+
+    <table class="specs-table" style="margin-bottom:14px;">
+      <thead>
+        <tr><th>Equipo</th><th>Cant.</th><th>Precio unit.</th></tr>
+      </thead>
+      <tbody>${itemsHtml}</tbody>
+    </table>
+
+    <p style="font-size:17px; font-weight:800; color:var(--color-primary); margin:0 0 18px;">
+      Total estimado: ${escapeHtml(totalText)}
+    </p>
+
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      ${waUrl
+        ? `<a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-lg btn-block">Enviar solicitud por WhatsApp</a>`
+        : `<div class="alert alert-info">El número de WhatsApp del asesor aún no está configurado en Google Sheets. Comparte tu número de solicitud (<code>${escapeHtml(order.id)}</code>) directamente con tu asesor.</div>`
+      }
+      <button type="button" class="btn btn-secondary btn-block" id="closeConfirmationDoneBtn">Volver al catálogo</button>
+    </div>
+  `;
+
+  modal.classList.remove('hidden');
+}
