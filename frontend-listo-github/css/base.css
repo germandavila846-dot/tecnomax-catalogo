@@ -286,3 +286,36 @@ textarea:focus-visible {
 .hidden {
   display: none !important;
 }
+
+/* Botones WhatsApp profesionales con icono SVG y variante contorneada */
+.btn-whatsapp {
+  background: linear-gradient(135deg, #22C55E 0%, #16A34A 100%);
+  color: #FFFFFF;
+  border-color: #15803D;
+  box-shadow: 0 4px 12px rgba(22, 163, 74, 0.24);
+}
+
+.btn-whatsapp:hover:not(:disabled) {
+  background: linear-gradient(135deg, #16A34A 0%, #15803D 100%);
+  box-shadow: 0 6px 18px rgba(22, 163, 74, 0.34);
+  transform: translateY(-1px);
+}
+
+.btn-whatsapp-outline {
+  background-color: #F0FDF4;
+  color: #15803D;
+  border: 1px solid #86EFAC;
+}
+
+.btn-whatsapp-outline:hover:not(:disabled) {
+  background-color: #DCFCE7;
+  border-color: #22C55E;
+  color: #166534;
+}
+
+.wa-icon {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  fill: currentColor;
+}
