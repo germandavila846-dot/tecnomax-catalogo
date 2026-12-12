@@ -951,18 +951,55 @@
   margin-top: 2px;
 }
 
+.brand-link,
+.brand-link:hover,
+.brand-link:focus,
+.brand-link:active {
+  text-decoration: none !important;
+}
+
 @media (max-width: 600px) {
+  .brand-link {
+    gap: 7px;
+    min-width: 0;
+  }
+
   .brand-mark {
     height: 34px;
     border-radius: 6px;
   }
 
   .brand-wordmark {
-    font-size: 18px;
+    font-size: 17px;
+    line-height: 1;
   }
 
   .brand-tagline {
-    display: none;
+    display: block;
+    font-size: 8.5px;
+    line-height: 1.15;
+    margin-top: 2px;
+    max-width: 118px;
+  }
+
+  .header-actions {
+    gap: 5px;
+  }
+
+  #headerWhatsAppBtn {
+    width: 34px;
+    height: 34px;
+  }
+
+  .cart-trigger {
+    padding: 0 9px;
+    height: 34px;
+    font-size: 12px;
+  }
+
+  .mobile-menu-btn {
+    width: 34px;
+    height: 34px;
   }
 }
 
