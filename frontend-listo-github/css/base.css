@@ -319,3 +319,26 @@ textarea:focus-visible {
   flex-shrink: 0;
   fill: currentColor;
 }
+
+/* Validación visual de campos */
+.form-control.is-invalid {
+  border-color: var(--color-danger) !important;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.16);
+}
+
+.field-error {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--color-danger);
+}
+
+html[data-theme="dark"] .field-error {
+  color: #FCA5A5;
+}
+
+html[data-theme="dark"] .form-control.is-invalid {
+  border-color: #F87171 !important;
+  box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.22);
+}

@@ -14,7 +14,13 @@ import {
   syncCartWithCatalog,
   updateCartItemQuantity
 } from './cart.js';
-import { validateCheckoutForm } from './validation.js';
+import {
+  validateCheckoutField,
+  validateCheckoutForm,
+  validateOptionalClientName,
+  validatePriceRange,
+  validateSearchQuery
+} from './validation.js';
 import { buildDirectCartWhatsAppMessage, buildWhatsAppUrl, generateCartRequestCode } from './whatsapp.js';
 import {
   populateSelectOptions,
@@ -104,25 +110,75 @@ async function initStore() {
   }
 }
 
+function setFieldError(inputEl, errorEl, message) {
+  if (inputEl) {
+    inputEl.classList.add('is-invalid');
+    inputEl.setAttribute('aria-invalid', 'true');
+  }
+  if (errorEl) {
+    errorEl.textContent = message;
+    errorEl.classList.remove('hidden');
+  }
+}
+
+function clearFieldError(inputEl, errorEl) {
+  if (inputEl) {
+    inputEl.classList.remove('is-invalid');
+    inputEl.removeAttribute('aria-invalid');
+  }
+  if (errorEl) {
+    errorEl.textContent = '';
+    errorEl.classList.add('hidden');
+  }
+}
+
 function bindEvents() {
   // Buscador hero y catálogo
   const heroSearchForm = document.getElementById('heroSearchForm');
   const heroSearchInput = document.getElementById('heroSearchInput');
+  const heroSearchError = document.getElementById('heroSearchError');
   const filterSearch = document.getElementById('filterSearch');
+  const filterSearchError = document.getElementById('filterSearchError');
+  const filterMinPrice = document.getElementById('filterMinPrice');
+  const filterMaxPrice = document.getElementById('filterMaxPrice');
+  const priceRangeError = document.getElementById('priceRangeError');
+  const cartQuickClientName = document.getElementById('cartQuickClientName');
+  const cartQuickNameError = document.getElementById('cartQuickNameError');
 
   if (heroSearchForm && heroSearchInput) {
     heroSearchForm.addEventListener('submit', (e) => {
       e.preventDefault();
-      appState.filters.search = heroSearchInput.value.trim();
-      if (filterSearch) filterSearch.value = appState.filters.search;
+      const check = validateSearchQuery(heroSearchInput.value, { required: true, minLength: 2, maxLength: 80 });
+      if (!check.valid) {
+        heroSearchForm.classList.add('is-invalid');
+        setFieldError(heroSearchInput, heroSearchError, check.error);
+        heroSearchInput.focus();
+        return;
+      }
+      heroSearchForm.classList.remove('is-invalid');
+      clearFieldError(heroSearchInput, heroSearchError);
+      clearFieldError(filterSearch, filterSearchError);
+      appState.filters.search = check.value;
+      if (filterSearch) filterSearch.value = check.value;
       refreshView();
       document.getElementById('catalogo')?.scrollIntoView({ behavior: 'smooth' });
+    });
+
+    heroSearchInput.addEventListener('input', () => {
+      heroSearchForm.classList.remove('is-invalid');
+      clearFieldError(heroSearchInput, heroSearchError);
     });
   }
 
   if (filterSearch) {
     filterSearch.addEventListener('input', (e) => {
-      appState.filters.search = e.target.value.trim();
+      const check = validateSearchQuery(e.target.value, { required: false, minLength: 1, maxLength: 80 });
+      if (!check.valid) {
+        setFieldError(filterSearch, filterSearchError, check.error);
+        return;
+      }
+      clearFieldError(filterSearch, filterSearchError);
+      appState.filters.search = check.value;
       refreshView();
     });
   }
@@ -151,20 +207,48 @@ function bindEvents() {
     ['filterRam', 'ram'],
     ['filterStorage', 'almacenamiento'],
     ['filterAvailability', 'disponibilidad'],
-    ['filterMinPrice', 'minPrice'],
-    ['filterMaxPrice', 'maxPrice'],
     ['sortSelect', 'sortBy']
   ];
 
   for (const [id, key] of filterBindings) {
     const el = document.getElementById(id);
     if (!el) continue;
-    const evt = el.tagName === 'INPUT' ? 'input' : 'change';
-    el.addEventListener(evt, (e) => {
+    el.addEventListener('change', (e) => {
       appState.filters[key] = e.target.value;
       refreshView();
     });
   }
+
+  // Validación de rango de precio (mínimo y máximo)
+  const handlePriceFilterChange = () => {
+    const check = validatePriceRange(filterMinPrice?.value ?? '', filterMaxPrice?.value ?? '');
+    if (!check.valid) {
+      if (filterMinPrice) {
+        filterMinPrice.classList.toggle('is-invalid', check.minInvalid);
+        if (check.minInvalid) filterMinPrice.setAttribute('aria-invalid', 'true');
+        else filterMinPrice.removeAttribute('aria-invalid');
+      }
+      if (filterMaxPrice) {
+        filterMaxPrice.classList.toggle('is-invalid', check.maxInvalid);
+        if (check.maxInvalid) filterMaxPrice.setAttribute('aria-invalid', 'true');
+        else filterMaxPrice.removeAttribute('aria-invalid');
+      }
+      if (priceRangeError) {
+        priceRangeError.textContent = check.error;
+        priceRangeError.classList.remove('hidden');
+      }
+      return;
+    }
+
+    clearFieldError(filterMinPrice, priceRangeError);
+    clearFieldError(filterMaxPrice, null);
+    appState.filters.minPrice = check.min;
+    appState.filters.maxPrice = check.max;
+    refreshView();
+  };
+
+  filterMinPrice?.addEventListener('input', handlePriceFilterChange);
+  filterMaxPrice?.addEventListener('input', handlePriceFilterChange);
 
   document.getElementById('resetFiltersBtn')?.addEventListener('click', () => {
     appState.filters = {
@@ -185,6 +269,11 @@ function bindEvents() {
       const el = document.getElementById(id);
       if (el) el.value = '';
     });
+    heroSearchForm?.classList.remove('is-invalid');
+    clearFieldError(heroSearchInput, heroSearchError);
+    clearFieldError(filterSearch, filterSearchError);
+    clearFieldError(filterMinPrice, priceRangeError);
+    clearFieldError(filterMaxPrice, null);
     const sortEl = document.getElementById('sortSelect');
     if (sortEl) sortEl.value = 'featured';
     refreshView();
@@ -254,10 +343,31 @@ function bindEvents() {
     showToast('Carrito vaciado.');
   });
 
+  if (cartQuickClientName) {
+    cartQuickClientName.addEventListener('input', () => {
+      clearFieldError(cartQuickClientName, cartQuickNameError);
+    });
+    cartQuickClientName.addEventListener('blur', () => {
+      const check = validateOptionalClientName(cartQuickClientName.value);
+      if (!check.valid) {
+        setFieldError(cartQuickClientName, cartQuickNameError, check.error);
+      } else {
+        clearFieldError(cartQuickClientName, cartQuickNameError);
+      }
+    });
+  }
+
   // Envío directo del carrito completo a WhatsApp
   document.getElementById('sendCartWhatsAppBtn')?.addEventListener('click', () => {
     if (appState.cart.length === 0) return;
-    const quickName = document.getElementById('cartQuickClientName')?.value.trim() || '';
+    const quickNameCheck = validateOptionalClientName(cartQuickClientName?.value || '');
+    if (!quickNameCheck.valid) {
+      setFieldError(cartQuickClientName, cartQuickNameError, quickNameCheck.error);
+      cartQuickClientName?.focus();
+      return;
+    }
+    clearFieldError(cartQuickClientName, cartQuickNameError);
+    const quickName = quickNameCheck.value;
     const waNumber = appState.config.whatsapp_numero || FRONTEND_CONFIG.FALLBACK_WHATSAPP_NUMBER;
     const requestCode = generateCartRequestCode();
     const message = buildDirectCartWhatsAppMessage(
@@ -274,18 +384,49 @@ function bindEvents() {
     showToast(`Solicitud ${requestCode} lista en WhatsApp.`);
   });
 
+  const checkoutFieldMap = [
+    { key: 'nombre', inputId: 'clientName', errorId: 'clientNameError' },
+    { key: 'telefono', inputId: 'clientPhone', errorId: 'clientPhoneError' },
+    { key: 'ciudad', inputId: 'clientCity', errorId: 'clientCityError' },
+    { key: 'comentarios', inputId: 'clientNotes', errorId: 'clientNotesError' }
+  ];
+
+  const clearAllCheckoutFieldErrors = () => {
+    for (const item of checkoutFieldMap) {
+      clearFieldError(document.getElementById(item.inputId), document.getElementById(item.errorId));
+    }
+  };
+
+  for (const item of checkoutFieldMap) {
+    const inputEl = document.getElementById(item.inputId);
+    const errorEl = document.getElementById(item.errorId);
+    if (!inputEl) continue;
+    inputEl.addEventListener('input', () => {
+      clearFieldError(inputEl, errorEl);
+    });
+    inputEl.addEventListener('blur', () => {
+      const msg = validateCheckoutField(item.key, inputEl.value);
+      if (msg) {
+        setFieldError(inputEl, errorEl, msg);
+      } else {
+        clearFieldError(inputEl, errorEl);
+      }
+    });
+  }
+
   // Abrir formulario de solicitud formal (registra en Google Sheets + WhatsApp)
   const checkoutModal = document.getElementById('checkoutModal');
   document.getElementById('openCheckoutBtn')?.addEventListener('click', () => {
     if (appState.cart.length === 0) return;
-    const quickName = document.getElementById('cartQuickClientName')?.value.trim() || '';
+    const quickNameCheck = validateOptionalClientName(cartQuickClientName?.value || '');
     const clientNameInput = document.getElementById('clientName');
-    if (quickName && clientNameInput && !clientNameInput.value) {
-      clientNameInput.value = quickName;
+    if (quickNameCheck.valid && quickNameCheck.value && clientNameInput && !clientNameInput.value) {
+      clientNameInput.value = quickNameCheck.value;
     }
     cartDrawer?.classList.add('hidden');
     appState.checkoutOpenedAt = Date.now();
     renderCheckoutSummary(appState.cart, appState.config);
+    clearAllCheckoutFieldErrors();
     const errBox = document.getElementById('checkoutError');
     if (errBox) errBox.classList.add('hidden');
     checkoutModal?.classList.remove('hidden');
@@ -318,11 +459,23 @@ function bindEvents() {
     };
 
     const check = validateCheckoutForm(formData, appState.cart);
+    clearAllCheckoutFieldErrors();
     if (!check.valid) {
+      let firstInvalidEl = null;
+      for (const item of checkoutFieldMap) {
+        const msg = check.fieldErrors?.[item.key] || '';
+        if (msg) {
+          const inputEl = document.getElementById(item.inputId);
+          const errorEl = document.getElementById(item.errorId);
+          setFieldError(inputEl, errorEl, msg);
+          if (!firstInvalidEl) firstInvalidEl = inputEl;
+        }
+      }
       if (errBox) {
         errBox.textContent = check.errors[0];
         errBox.classList.remove('hidden');
       }
+      firstInvalidEl?.focus();
       return;
     }
 
@@ -347,6 +500,7 @@ function bindEvents() {
       saveCartToStorage(appState.cart);
       renderCartDrawer(appState.cart, appState.config);
       checkoutForm.reset();
+      clearAllCheckoutFieldErrors();
       checkoutModal?.classList.add('hidden');
       renderOrderConfirmation(res.data, appState.config);
     } catch (err) {

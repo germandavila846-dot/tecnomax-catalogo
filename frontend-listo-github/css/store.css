@@ -1153,3 +1153,26 @@ html[data-theme="dark"] .site-footer {
     transform: translateX(18px);
   }
 }
+
+/* Validación en el buscador del hero */
+.hero-search.is-invalid {
+  border-color: rgba(252, 165, 165, 0.9);
+  box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.28);
+}
+
+.hero-search input.is-invalid {
+  border-color: #FCA5A5 !important;
+  box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.28);
+}
+
+.field-error-hero {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 6px 11px;
+  border-radius: 8px;
+  background-color: rgba(127, 29, 29, 0.88);
+  border: 1px solid rgba(252, 165, 165, 0.55);
+  color: #FEF2F2 !important;
+  font-size: 13px;
+  font-weight: 600;
+}
