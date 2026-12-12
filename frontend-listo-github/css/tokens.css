@@ -5,11 +5,11 @@
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   /* Paleta tecnológica coherente */
-  --color-primary: #0B4F9E;
-  --color-primary-hover: #083B78;
-  --color-primary-soft: #EFF6FF;
-  --color-accent: #0284C7;
-  --color-accent-soft: #E0F2FE;
+  --color-primary: #0038A7;
+  --color-primary-hover: #00287A;
+  --color-primary-soft: #EBF2FF;
+  --color-accent: #1A75CF;
+  --color-accent-soft: #E0F0FF;
 
   /* Neutrales */
   --color-bg: #F8FAFC;

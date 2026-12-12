@@ -1,7 +1,7 @@
 /* store.css - Interfaz de la tienda pública de computadoras */
 
 .top-disclaimer {
-  background-color: #0F172A;
+  background-color: #001B54;
   color: #E2E8F0;
   font-size: 12.5px;
   padding: 8px 0;
@@ -81,7 +81,7 @@
 
 /* Hero */
 .hero {
-  background: linear-gradient(135deg, #0B192C 0%, #0B4F9E 65%, #0284C7 100%);
+  background: linear-gradient(135deg, #001B54 0%, #0038A7 58%, #1A75CF 100%);
   color: #FFFFFF;
   padding: 56px 0 48px;
 }
@@ -588,7 +588,7 @@
 
 /* Pie de página */
 .site-footer {
-  background-color: #0F172A;
+  background-color: #001B54;
   color: #CBD5E1;
   padding: 40px 0 28px;
 }
@@ -917,5 +917,51 @@
     padding: 0 11px;
     height: 38px;
     font-size: 13px;
+  }
+}
+
+/* Identidad visual TECNOMAX (azul #0038A7 + isotipo real) */
+.brand-mark {
+  height: 40px;
+  width: auto;
+  border-radius: 7px;
+  display: block;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(0, 56, 167, 0.22);
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.05;
+}
+
+.brand-wordmark {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--color-primary);
+  text-transform: lowercase;
+}
+
+.brand-tagline {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  margin-top: 2px;
+}
+
+@media (max-width: 600px) {
+  .brand-mark {
+    height: 34px;
+    border-radius: 6px;
+  }
+
+  .brand-wordmark {
+    font-size: 18px;
+  }
+
+  .brand-tagline {
+    display: none;
   }
 }
