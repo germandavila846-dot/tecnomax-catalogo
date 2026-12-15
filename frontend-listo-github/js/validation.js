@@ -357,7 +357,7 @@ export function validateAdvisorField(field, rawValue) {
 
   if (field === 'presupuesto') {
     if (!value) {
-      return 'Ingresa tu presupuesto aproximado en USD.';
+      return '';
     }
     const num = Number(value);
     if (!Number.isFinite(num) || num < 100 || num > 10000) {
@@ -394,7 +394,8 @@ export function validateAdvisorForm(form) {
     notas: validateAdvisorField('notas', form?.notas)
   };
   const errors = Object.values(fieldErrors).filter(Boolean);
-  const parsedBudget = fieldErrors.presupuesto ? null : Number(String(form?.presupuesto ?? '').trim());
+  const rawBudgetStr = String(form?.presupuesto ?? '').trim();
+  const parsedBudget = (!fieldErrors.presupuesto && rawBudgetStr !== '') ? Number(rawBudgetStr) : null;
   return {
     valid: errors.length === 0,
     errors,

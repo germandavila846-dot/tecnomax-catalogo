@@ -6,7 +6,7 @@
 import { FRONTEND_CONFIG } from './config.js';
 import { fetchPublicCatalog, postApiAction } from './api.js';
 import { appState, mergeStoreConfig, saveCartToStorage } from './store.js';
-import { extractFilterOptions, filterAndSortProducts, recommendProductsByProfile } from './catalog.js?v=20261215b';
+import { ADVISOR_CAREER_PROFILES, extractFilterOptions, filterAndSortProducts, recommendProductsByProfile } from './catalog.js?v=20261215c';
 import {
   addItemToCart,
   clearCart,
@@ -25,14 +25,14 @@ import {
   validateOptionalClientName,
   validatePriceRange,
   validateSearchQuery
-} from './validation.js?v=20261215b';
+} from './validation.js?v=20261215c';
 import {
   buildBudgetAdvisorWhatsAppMessage,
   buildDirectCartWhatsAppMessage,
   buildProductInquiryMessage,
   buildWhatsAppUrl,
   generateCartRequestCode
-} from './whatsapp.js?v=20261215b';
+} from './whatsapp.js?v=20261215c';
 import {
   populateSelectOptions,
   renderCartDrawer,
@@ -44,7 +44,7 @@ import {
   renderProductDetailModal,
   renderStoreConfig,
   showToast
-} from './ui.js?v=20261215b';
+} from './ui.js?v=20261215c';
 
 function refreshView() {
   const options = extractFilterOptions(appState.products);
@@ -527,10 +527,13 @@ function bindEvents() {
     }
   });
 
-  // Formulario "Asesor de presupuesto / ¿No sabés qué elegir?"
+  // Formulario "Asesor de presupuesto y perfiles por carrera"
   const advisorForm = document.getElementById('advisorBudgetForm');
   const advisorResults = document.getElementById('advisorResults');
+  const advisorUseSelect = document.getElementById('advisorUse');
   const advisorBudgetInput = document.getElementById('advisorBudget');
+  const careerProfileChips = document.getElementById('careerProfileChips');
+  const careerProfileHint = document.getElementById('careerProfileHint');
   const advisorFieldMap = [
     { key: 'uso', inputId: 'advisorUse', errorId: 'advisorUseError' },
     { key: 'presupuesto', inputId: 'advisorBudget', errorId: 'advisorBudgetError' },
@@ -544,35 +547,25 @@ function bindEvents() {
     }
   };
 
-  for (const item of advisorFieldMap) {
-    const inputEl = document.getElementById(item.inputId);
-    const errorEl = document.getElementById(item.errorId);
-    if (!inputEl) continue;
-    const clearEvt = inputEl.tagName === 'SELECT' ? 'change' : 'input';
-    inputEl.addEventListener(clearEvt, () => {
-      clearFieldError(inputEl, errorEl);
+  const syncCareerChipUI = (selectedValue) => {
+    careerProfileChips?.querySelectorAll('.career-chip').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.career === selectedValue);
     });
-    inputEl.addEventListener('blur', () => {
-      const msg = validateAdvisorField(item.key, inputEl.value);
-      if (msg) setFieldError(inputEl, errorEl, msg);
-      else clearFieldError(inputEl, errorEl);
-    });
-  }
+    const matchedProfile = ADVISOR_CAREER_PROFILES.find((p) => p.value === selectedValue);
+    if (careerProfileHint) {
+      if (matchedProfile) {
+        careerProfileHint.textContent = matchedProfile.hint;
+        careerProfileHint.classList.remove('hidden');
+      } else {
+        careerProfileHint.textContent = '';
+        careerProfileHint.classList.add('hidden');
+      }
+    }
+  };
 
-  document.querySelectorAll('.budget-pill[data-budget]').forEach((pill) => {
-    pill.addEventListener('click', () => {
-      if (!advisorBudgetInput) return;
-      advisorBudgetInput.value = pill.dataset.budget || '';
-      document.querySelectorAll('.budget-pill').forEach((b) => b.classList.remove('active'));
-      pill.classList.add('active');
-      clearFieldError(advisorBudgetInput, document.getElementById('advisorBudgetError'));
-    });
-  });
-
-  advisorForm?.addEventListener('submit', (e) => {
-    e.preventDefault();
+  const runAdvisorRecommendation = ({ scrollToResults = true, showNotification = true } = {}) => {
     const formData = {
-      uso: document.getElementById('advisorUse')?.value || '',
+      uso: advisorUseSelect?.value || '',
       presupuesto: advisorBudgetInput?.value || '',
       metodoPago: document.getElementById('advisorPayment')?.value || '',
       nombre: document.getElementById('advisorName')?.value || '',
@@ -597,7 +590,7 @@ function bindEvents() {
     }
 
     const budget = check.parsedBudget;
-    const { withinBudget, recommendations } = recommendProductsByProfile(appState.products, {
+    const { hasBudget, withinBudget, recommendations } = recommendProductsByProfile(appState.products, {
       uso: formData.uso,
       presupuesto: budget,
       notas: formData.notas.trim(),
@@ -622,9 +615,13 @@ function bindEvents() {
     if (advisorResults) {
       const symbol = appState.config.simbolo_moneda || '$';
       const currency = appState.config.moneda || 'USD';
-      const heading = withinBudget
-        ? `Recomendación inteligente para tu presupuesto (${formatPrice(budget, symbol, currency)}):`
-        : `Opciones más cercanas a tu presupuesto (${formatPrice(budget, symbol, currency)}) — también disponibles en cuotas de 3 a 24 meses:`;
+      const shortCareer = formData.uso.split('/')[0].trim();
+      let heading = `Mejores laptops recomendadas para ${shortCareer}:`;
+      if (hasBudget) {
+        heading = withinBudget
+          ? `Recomendación para ${shortCareer} dentro de tu presupuesto (${formatPrice(budget, symbol, currency)}):`
+          : `Opciones más cercanas para ${shortCareer} (${formatPrice(budget, symbol, currency)}) — disponibles en cuotas de 3 a 24 meses:`;
+      }
 
       const itemsHtml = recommendations.length > 0
         ? `<div class="advisor-rec-list">${recommendations.map((rec, idx) => {
@@ -658,10 +655,75 @@ function bindEvents() {
 
       advisorResults.innerHTML = `<p class="advisor-results-title">${escapeHtml(heading)}</p>${itemsHtml}${waBtnHtml}`;
       advisorResults.classList.remove('hidden');
-      advisorResults.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      if (scrollToResults) {
+        advisorResults.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
     }
 
-    showToast(recommendations.length > 0 ? '¡Listo! Aquí tenés tus laptops recomendadas.' : 'Consulta lista para tu asesor.');
+    if (showNotification) {
+      showToast(recommendations.length > 0 ? '¡Listo! Aquí tenés tus laptops recomendadas.' : 'Consulta lista para tu asesor.');
+    }
+  };
+
+  const resetAdvisorSection = () => {
+    advisorForm?.reset();
+    clearAllAdvisorErrors();
+    syncCareerChipUI('');
+    document.querySelectorAll('.budget-pill').forEach((b) => b.classList.remove('active'));
+    if (advisorResults) {
+      advisorResults.innerHTML = '';
+      advisorResults.classList.add('hidden');
+    }
+    showToast('Asesor reiniciado.');
+  };
+
+  for (const item of advisorFieldMap) {
+    const inputEl = document.getElementById(item.inputId);
+    const errorEl = document.getElementById(item.errorId);
+    if (!inputEl) continue;
+    const clearEvt = inputEl.tagName === 'SELECT' ? 'change' : 'input';
+    inputEl.addEventListener(clearEvt, () => {
+      clearFieldError(inputEl, errorEl);
+      if (item.key === 'uso') {
+        syncCareerChipUI(inputEl.value);
+      }
+    });
+    inputEl.addEventListener('blur', () => {
+      const msg = validateAdvisorField(item.key, inputEl.value);
+      if (msg) setFieldError(inputEl, errorEl, msg);
+      else clearFieldError(inputEl, errorEl);
+    });
+  }
+
+  careerProfileChips?.addEventListener('click', (e) => {
+    const chip = e.target.closest('.career-chip[data-career]');
+    if (!chip || !advisorUseSelect) return;
+    const careerVal = chip.dataset.career || '';
+    advisorUseSelect.value = careerVal;
+    syncCareerChipUI(careerVal);
+    clearFieldError(advisorUseSelect, document.getElementById('advisorUseError'));
+    runAdvisorRecommendation({ scrollToResults: true, showNotification: false });
+  });
+
+  document.querySelectorAll('.budget-pill[data-budget]').forEach((pill) => {
+    pill.addEventListener('click', () => {
+      if (!advisorBudgetInput) return;
+      advisorBudgetInput.value = pill.dataset.budget || '';
+      document.querySelectorAll('.budget-pill').forEach((b) => b.classList.remove('active'));
+      pill.classList.add('active');
+      clearFieldError(advisorBudgetInput, document.getElementById('advisorBudgetError'));
+      if (advisorUseSelect?.value) {
+        runAdvisorRecommendation({ scrollToResults: false, showNotification: false });
+      }
+    });
+  });
+
+  document.getElementById('resetAdvisorBtn')?.addEventListener('click', resetAdvisorSection);
+  document.getElementById('clearAdvisorFormBtn')?.addEventListener('click', resetAdvisorSection);
+
+  advisorForm?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    runAdvisorRecommendation({ scrollToResults: true, showNotification: true });
   });
 }
 

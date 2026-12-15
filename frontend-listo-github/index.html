@@ -9,9 +9,9 @@
   <meta property="og:description" content="Explora computadoras, compara características técnicas y envía tu solicitud de compra directamente por WhatsApp." />
   <meta property="og:type" content="website" />
   <link rel="icon" type="image/png" href="assets/img/logo-tecnomax.png" />
-  <link rel="stylesheet" href="css/tokens.css?v=20261215b" />
-  <link rel="stylesheet" href="css/base.css?v=20261215b" />
-  <link rel="stylesheet" href="css/store.css?v=20261215b" />
+  <link rel="stylesheet" href="css/tokens.css?v=20261215c" />
+  <link rel="stylesheet" href="css/base.css?v=20261215c" />
+  <link rel="stylesheet" href="css/store.css?v=20261215c" />
   <script>
     (function(){try{var t=localStorage.getItem('tecnomax_theme');if(t==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}})();
   </script>
@@ -243,24 +243,44 @@
           </div>
 
           <div class="advisor-card">
+            <div class="career-selector-block">
+              <div class="career-selector-head">
+                <span class="form-label" style="margin:0;">Elegí tu carrera o perfil de uso</span>
+                <button type="button" id="resetAdvisorBtn" class="btn btn-secondary btn-sm">Limpiar</button>
+              </div>
+              <div id="careerProfileChips" class="career-chips" role="group" aria-label="Perfiles por carrera y uso">
+                <button type="button" class="career-chip" data-career="Todo uso / Hogar / Navegación">Todo uso</button>
+                <button type="button" class="career-chip" data-career="Estudio / Universidad / Clases en línea">Estudio / Universidad</button>
+                <button type="button" class="career-chip" data-career="Oficina / Contabilidad / Administración">Oficina / Contabilidad</button>
+                <button type="button" class="career-chip" data-career="Ingeniería en Sistemas / Programación">Ing. en Sistemas</button>
+                <button type="button" class="career-chip" data-career="Arquitectura / Ingeniería Civil (CAD y 3D)">Arquitectura / Ing. Civil</button>
+                <button type="button" class="career-chip" data-career="Diseño Gráfico / Edición Multimedia">Diseño Gráfico</button>
+                <button type="button" class="career-chip" data-career="Medicina / Derecho / Investigación">Medicina / Derecho</button>
+                <button type="button" class="career-chip" data-career="Gaming / Alto Rendimiento">Gaming</button>
+              </div>
+              <p id="careerProfileHint" class="career-profile-hint hidden"></p>
+            </div>
+
             <form id="advisorBudgetForm" novalidate>
               <div class="form-group">
-                <label for="advisorUse" class="form-label">¿Para qué vas a usar el equipo? *</label>
+                <label for="advisorUse" class="form-label">Carrera o uso principal *</label>
                 <select id="advisorUse" class="form-control" required aria-describedby="advisorUseError">
-                  <option value="">Selecciona una opción...</option>
+                  <option value="">Selecciona tu carrera o uso...</option>
+                  <option value="Todo uso / Hogar / Navegación">Todo uso / Hogar / Navegación</option>
                   <option value="Estudio / Universidad / Clases en línea">Estudio / Universidad / Clases en línea</option>
-                  <option value="Oficina / Contabilidad / Trabajo diario">Oficina / Contabilidad / Trabajo diario</option>
-                  <option value="Diseño gráfico / Edición de foto o video">Diseño gráfico / Edición de foto o video</option>
-                  <option value="Programación / Ingeniería / Desarrollo">Programación / Ingeniería / Desarrollo</option>
-                  <option value="Gaming / Alto rendimiento">Gaming / Alto rendimiento</option>
-                  <option value="Uso general / Casa / Navegación">Uso general / Casa / Navegación</option>
+                  <option value="Oficina / Contabilidad / Administración">Oficina / Contabilidad / Administración</option>
+                  <option value="Ingeniería en Sistemas / Programación">Ingeniería en Sistemas / Programación</option>
+                  <option value="Arquitectura / Ingeniería Civil (CAD y 3D)">Arquitectura / Ingeniería Civil (CAD y 3D)</option>
+                  <option value="Diseño Gráfico / Edición Multimedia">Diseño Gráfico / Edición Multimedia</option>
+                  <option value="Medicina / Derecho / Investigación">Medicina / Derecho / Investigación</option>
+                  <option value="Gaming / Alto Rendimiento">Gaming / Alto Rendimiento</option>
                 </select>
                 <p id="advisorUseError" class="field-error hidden" role="alert"></p>
               </div>
 
               <div class="form-group">
-                <label for="advisorBudget" class="form-label">Tu presupuesto aproximado (USD) *</label>
-                <input id="advisorBudget" type="number" min="100" max="10000" step="10" class="form-control" required placeholder="Ej. 500" aria-describedby="advisorBudgetError" />
+                <label for="advisorBudget" class="form-label">Tu presupuesto aproximado en USD (opcional)</label>
+                <input id="advisorBudget" type="number" min="100" max="10000" step="10" class="form-control" placeholder="Ej. 500 (o dejalo vacío para ver las mejores)" aria-describedby="advisorBudgetError" />
                 <div class="budget-pills" aria-label="Presupuestos rápidos">
                   <button type="button" class="budget-pill" data-budget="350">$350</button>
                   <button type="button" class="budget-pill" data-budget="500">$500</button>
@@ -292,9 +312,14 @@
                 <p id="advisorNotesError" class="field-error hidden" role="alert"></p>
               </div>
 
-              <button type="submit" class="btn btn-primary btn-lg btn-block">
-                Recomendar mi laptop ideal
-              </button>
+              <div class="advisor-form-actions">
+                <button type="submit" class="btn btn-primary btn-lg">
+                  Recomendar mi laptop ideal
+                </button>
+                <button type="button" id="clearAdvisorFormBtn" class="btn btn-secondary btn-lg">
+                  Limpiar
+                </button>
+              </div>
             </form>
 
             <div id="advisorResults" class="advisor-results hidden" aria-live="polite"></div>
@@ -504,7 +529,7 @@
 
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
-  <script type="module" src="js/main.js?v=20261215b"></script>
+  <script type="module" src="js/main.js?v=20261215c"></script>
   <script>
     (function () {
       var btn = document.getElementById('mobileMenuBtn');

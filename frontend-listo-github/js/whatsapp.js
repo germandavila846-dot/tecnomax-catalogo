@@ -214,7 +214,7 @@ export function buildBudgetAdvisorWhatsAppMessage(advisorData, suggestedProducts
     '',
     `Cliente: ${displayOrPending(advisorData?.nombre)}`,
     `Uso principal: ${displayOrPending(advisorData?.uso)}`,
-    `Presupuesto aproximado: ${formatPrice(advisorData?.presupuesto, symbol, currency)}`
+    `Presupuesto aproximado: ${advisorData?.presupuesto ? formatPrice(advisorData.presupuesto, symbol, currency) : 'Flexible / según recomendación'}`
   ];
 
   if (advisorData?.metodoPago && String(advisorData.metodoPago).trim() !== '') {

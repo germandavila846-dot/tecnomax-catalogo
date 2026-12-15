@@ -91,6 +91,57 @@ export function filterAndSortProducts(products, filters = {}) {
   return sorted;
 }
 
+export const ADVISOR_CAREER_PROFILES = [
+  {
+    id: 'todo-uso',
+    label: 'Todo uso',
+    value: 'Todo uso / Hogar / Navegación',
+    hint: 'Equipos versátiles, rápidos y confiables para tareas diarias, multimedia y estudio.'
+  },
+  {
+    id: 'estudio',
+    label: 'Estudio / Universidad',
+    value: 'Estudio / Universidad / Clases en línea',
+    hint: 'Buena portabilidad, SSD rápido y relación precio-rendimiento para carreras generales.'
+  },
+  {
+    id: 'oficina',
+    label: 'Oficina / Contabilidad',
+    value: 'Oficina / Contabilidad / Administración',
+    hint: 'Líneas empresariales estables para Excel, sistemas contables, finanzas y multitarea.'
+  },
+  {
+    id: 'ingenieria',
+    label: 'Ing. en Sistemas / Programación',
+    value: 'Ingeniería en Sistemas / Programación',
+    hint: 'Prioriza 16 GB+ de RAM, procesador multinúcleo y SSD rápido para entornos de desarrollo.'
+  },
+  {
+    id: 'arquitectura',
+    label: 'Arquitectura / Ing. Civil',
+    value: 'Arquitectura / Ingeniería Civil (CAD y 3D)',
+    hint: 'Prioriza workstations, gráficos dedicados, 16 GB+ de RAM y procesadores de alto desempeño para AutoCAD y Revit.'
+  },
+  {
+    id: 'diseno',
+    label: 'Diseño Gráfico / Edición',
+    value: 'Diseño Gráfico / Edición Multimedia',
+    hint: 'Ideal para Photoshop, Illustrator y edición con buena RAM, gráficos dedicados y almacenamiento amplio.'
+  },
+  {
+    id: 'salud',
+    label: 'Medicina / Derecho / Ciencias',
+    value: 'Medicina / Derecho / Investigación',
+    hint: 'Equipos livianos, silenciosos y fluidos para múltiples documentos, investigación y telemedicina.'
+  },
+  {
+    id: 'gaming',
+    label: 'Gaming / Alto Rendimiento',
+    value: 'Gaming / Alto Rendimiento',
+    hint: 'Máxima potencia gráfica y térmica para juegos exigentes, streaming y cargas pesadas.'
+  }
+];
+
 function parseRamGb(ramStr) {
   const m = String(ramStr || '').match(/(\d+)\s*gb/i);
   return m ? Number(m[1]) : 0;
@@ -115,7 +166,7 @@ function getCpuTier(cpuStr) {
 
 function hasDedicatedGpu(product) {
   const txt = `${product.graficos || ''} ${product.nombre || ''} ${product.descripcion || ''}`.toLowerCase();
-  return /(rtx|gtx|geforce|nvidia|quadro|radeon\s*(rx|pro)|mx\d{3}|t\d{3,4}|a\d{3,4}|workstation|dedicad)/.test(txt);
+  return /(rtx|gtx|geforce|nvidia|quadro|radeon\s*(rx|pro)|mx\d{3}|\bt\d{3,4}\b|\ba\d{3,4}\b|workstation|zbook|precision|dedicad)/.test(txt);
 }
 
 function isLaptopProduct(product) {
@@ -126,31 +177,37 @@ function isLaptopProduct(product) {
 }
 
 /**
- * Recomienda automáticamente hasta N laptops del catálogo real según uso, presupuesto y notas.
+ * Recomienda automáticamente hasta N laptops del catálogo real según carrera/uso, presupuesto (opcional) y notas.
  * @param {Array} products
- * @param {{uso: string, presupuesto: number, notas?: string, limit?: number}} profile
- * @returns {{withinBudget: boolean, recommendations: Array<{product: Object, score: number, badge: string, reason: string}>}}
+ * @param {{uso: string, presupuesto?: number|null, notas?: string, limit?: number}} profile
+ * @returns {{hasBudget: boolean, withinBudget: boolean, recommendations: Array<{product: Object, score: number, badge: string, reason: string}>}}
  */
 export function recommendProductsByProfile(products, profile = {}) {
   const uso = String(profile.uso || '').trim();
   const usoLower = uso.toLowerCase();
-  const budget = Number(profile.presupuesto);
+  const rawBudget = profile.presupuesto;
+  const hasBudget = rawBudget !== null && rawBudget !== undefined && rawBudget !== '' && Number.isFinite(Number(rawBudget)) && Number(rawBudget) > 0;
+  const budget = hasBudget ? Number(rawBudget) : null;
   const notas = String(profile.notas || '').trim().toLowerCase();
   const limit = Number(profile.limit) > 0 ? Number(profile.limit) : 3;
 
-  if (!Array.isArray(products) || products.length === 0 || !Number.isFinite(budget) || budget <= 0) {
-    return { withinBudget: false, recommendations: [] };
+  if (!Array.isArray(products) || products.length === 0) {
+    return { hasBudget, withinBudget: false, recommendations: [] };
   }
 
   const laptops = products.filter((p) => isLaptopProduct(p) && typeof p.precio === 'number' && p.precio > 0);
   const pool = laptops.length > 0 ? laptops : products.filter((p) => typeof p.precio === 'number' && p.precio > 0);
   if (pool.length === 0) {
-    return { withinBudget: false, recommendations: [] };
+    return { hasBudget, withinBudget: false, recommendations: [] };
   }
 
-  const inBudgetPool = pool.filter((p) => p.precio <= budget);
-  const withinBudget = inBudgetPool.length > 0;
-  const candidates = withinBudget ? inBudgetPool : pool;
+  let withinBudget = true;
+  let candidates = pool;
+  if (hasBudget) {
+    const inBudgetPool = pool.filter((p) => p.precio <= budget);
+    withinBudget = inBudgetPool.length > 0;
+    candidates = withinBudget ? inBudgetPool : pool;
+  }
 
   const noteTokens = notas
     .split(/[\s,;.+/-]+/)
@@ -178,54 +235,76 @@ export function recommendProductsByProfile(products, profile = {}) {
     let score = 0;
     const reasons = [];
 
-    // 1. Ajuste al presupuesto
-    if (withinBudget) {
-      const ratio = product.precio / budget;
-      score += 30 + Math.round(ratio * 20); // aprovecha mejor el presupuesto sin pasarse
-    } else {
-      const overDiff = product.precio - budget;
-      score += Math.max(0, 40 - Math.round(overDiff / 15));
+    // 1. Ajuste al presupuesto (si el cliente indicó uno)
+    if (hasBudget) {
+      if (withinBudget) {
+        const ratio = product.precio / budget;
+        score += 28 + Math.round(ratio * 18);
+      } else {
+        const overDiff = product.precio - budget;
+        score += Math.max(0, 38 - Math.round(overDiff / 15));
+      }
     }
 
     // 2. Disponibilidad y destacado
     if (isAvailable) score += 12;
     if (product.destacado) score += 4;
 
-    // 3. Puntuación según el uso real
-    if (usoLower.includes('gaming') || usoLower.includes('alto rendimiento')) {
-      if (dedicatedGpu) { score += 35; reasons.push('gráficos dedicados'); }
+    // 3. Puntuación especializada por carrera / uso
+    if (usoLower.includes('arquitectura') || usoLower.includes('civil') || usoLower.includes('cad')) {
+      if (dedicatedGpu) { score += 38; reasons.push('gráficos dedicados / workstation para CAD y 3D'); }
+      if (ramGb >= 16) { score += 26; reasons.push(`${ramGb} GB de RAM`); }
+      else if (ramGb >= 8) score += 8;
+      score += cpuTier * 10;
+      if (storageGb >= 512) { score += 14; reasons.push(`${product.almacenamiento} rápido`); }
+    } else if (usoLower.includes('gaming') || usoLower.includes('alto rendimiento')) {
+      if (dedicatedGpu) { score += 38; reasons.push('gráficos dedicados'); }
       if (ramGb >= 16) { score += 22; reasons.push(`${ramGb} GB de RAM`); }
       else if (ramGb >= 8) score += 8;
-      score += cpuTier * 8;
-      if (storageGb >= 512) { score += 10; reasons.push(`${product.almacenamiento} de almacenamiento`); }
-    } else if (usoLower.includes('diseño') || usoLower.includes('edición')) {
-      if (dedicatedGpu) { score += 30; reasons.push('gráficos dedicados/workstation'); }
-      if (ramGb >= 16) { score += 25; reasons.push(`${ramGb} GB de RAM`); }
+      score += cpuTier * 9;
+      if (storageGb >= 512) { score += 10; reasons.push(`${product.almacenamiento}`); }
+    } else if (usoLower.includes('diseño') || usoLower.includes('edición') || usoLower.includes('multimedia')) {
+      if (dedicatedGpu) { score += 32; reasons.push('gráficos dedicados para diseño'); }
+      if (ramGb >= 16) { score += 26; reasons.push(`${ramGb} GB de RAM`); }
       else if (ramGb >= 8) score += 10;
       score += cpuTier * 8;
       if (storageGb >= 512) { score += 12; reasons.push(`${product.almacenamiento} SSD`); }
-    } else if (usoLower.includes('programación') || usoLower.includes('ingeniería')) {
-      if (ramGb >= 16) { score += 28; reasons.push(`${ramGb} GB de RAM para multitarea`); }
+    } else if (usoLower.includes('programación') || usoLower.includes('sistemas') || usoLower.includes('ingeniería')) {
+      if (ramGb >= 16) { score += 30; reasons.push(`${ramGb} GB de RAM para desarrollo`); }
       else if (ramGb >= 8) { score += 12; reasons.push(`${ramGb} GB de RAM`); }
       score += cpuTier * 10;
       if (cpuTier >= 2 && product.procesador) reasons.push(product.procesador);
-      if (storageGb >= 512) { score += 12; reasons.push(`${product.almacenamiento} rápido`); }
+      if (storageGb >= 512) { score += 12; reasons.push(`${product.almacenamiento}`); }
       if (dedicatedGpu) score += 6;
-    } else if (usoLower.includes('oficina') || usoLower.includes('contabilidad')) {
+    } else if (usoLower.includes('oficina') || usoLower.includes('contabilidad') || usoLower.includes('administración')) {
       if (/(latitude|thinkpad|probook|elitebook|vostro)/.test(haystack)) {
-        score += 16;
+        score += 18;
         reasons.push('línea empresarial confiable');
       }
       if (ramGb >= 16) { score += 18; reasons.push(`${ramGb} GB de RAM`); }
       else if (ramGb >= 8) { score += 15; reasons.push(`${ramGb} GB de RAM`); }
       score += cpuTier * 7;
       if (storageGb >= 256) score += 10;
+    } else if (usoLower.includes('medicina') || usoLower.includes('derecho') || usoLower.includes('salud')) {
+      if (/(latitude|thinkpad|elitebook|probook|zenbook|xps|ultra)/.test(haystack)) {
+        score += 16;
+        reasons.push('portátil ligera y confiable');
+      }
+      if (ramGb >= 16) { score += 20; reasons.push(`${ramGb} GB de RAM`); }
+      else if (ramGb >= 8) { score += 14; reasons.push(`${ramGb} GB de RAM`); }
+      score += cpuTier * 7;
+      if (storageGb >= 256) score += 10;
     } else {
-      // Estudio / Universidad / Uso general
+      // Todo uso / Estudio / Universidad
       if (ramGb >= 16) { score += 18; reasons.push(`${ramGb} GB de RAM`); }
-      else if (ramGb >= 8) { score += 15; reasons.push(`${ramGb} GB de RAM`); }
+      else if (ramGb >= 8) { score += 16; reasons.push(`${ramGb} GB de RAM`); }
       score += cpuTier * 6;
       if (storageGb >= 256) { score += 10; reasons.push(`${product.almacenamiento}`); }
+      // En Todo uso sin presupuesto fijo, favorece buena relación calidad-precio
+      if (!hasBudget && product.precio <= 650) {
+        score += 10;
+        reasons.push('excelente relación calidad-precio');
+      }
     }
 
     // 4. Coincidencia con detalles adicionales del cliente
@@ -241,20 +320,24 @@ export function recommendProductsByProfile(products, profile = {}) {
     }
 
     const uniqueReasons = [...new Set(reasons)].slice(0, 2);
-    const budgetPhrase = withinBudget
-      ? 'encaja en tu presupuesto'
-      : 'opción muy cercana a tu presupuesto';
-    const shortUse = uso ? uso.split('/')[0].trim() : 'tu uso diario';
+    const shortUse = uso ? uso.split('/')[0].trim() : 'todo uso';
+    let suffix = 'disponible en catálogo';
+    if (hasBudget) {
+      suffix = withinBudget ? 'encaja en tu presupuesto' : 'opción muy cercana a tu presupuesto';
+    }
     const reasonText = uniqueReasons.length > 0
-      ? `Ideal para ${shortUse}: ${uniqueReasons.join(', ')} y ${budgetPhrase}.`
-      : `Buena opción para ${shortUse} que ${budgetPhrase}.`;
+      ? `Ideal para ${shortUse}: ${uniqueReasons.join(', ')} y ${suffix}.`
+      : `Buena opción para ${shortUse}, ${suffix}.`;
 
     return { product, score, reason: reasonText };
   });
 
   scored.sort((a, b) => {
     if (b.score !== a.score) return b.score - a.score;
-    return withinBudget ? b.product.precio - a.product.precio : a.product.precio - b.product.precio;
+    if (hasBudget) {
+      return withinBudget ? b.product.precio - a.product.precio : a.product.precio - b.product.precio;
+    }
+    return a.product.precio - b.product.precio;
   });
 
   const recommendations = scored.slice(0, limit).map((item, idx) => ({
@@ -262,5 +345,5 @@ export function recommendProductsByProfile(products, profile = {}) {
     badge: idx === 0 ? 'Mejor recomendación' : 'Alternativa recomendada'
   }));
 
-  return { withinBudget, recommendations };
+  return { hasBudget, withinBudget, recommendations };
 }
