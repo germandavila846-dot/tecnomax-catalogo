@@ -1176,3 +1176,226 @@ html[data-theme="dark"] .site-footer {
   font-size: 13px;
   font-weight: 600;
 }
+
+/* Botón secundario en hero y sección Asesor de presupuesto + Garantía/Pagos */
+.btn-hero-outline {
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  backdrop-filter: blur(4px);
+}
+
+.btn-hero-outline:hover {
+  background-color: rgba(255, 255, 255, 0.22);
+  border-color: #FFFFFF;
+  color: #FFFFFF;
+}
+
+.advisor-section {
+  background: linear-gradient(180deg, rgba(0, 56, 167, 0.04) 0%, rgba(26, 117, 207, 0.08) 100%);
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.advisor-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.advisor-eyebrow {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background-color: rgba(0, 56, 167, 0.1);
+  color: var(--color-primary);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+.purchase-conditions-box {
+  margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.condition-item {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.condition-badge {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background-color: rgba(0, 56, 167, 0.12);
+  color: var(--color-primary);
+  font-weight: 800;
+  font-size: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.condition-item strong {
+  display: block;
+  font-size: 14.5px;
+  color: var(--color-text);
+  margin-bottom: 2px;
+}
+
+.condition-item p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--color-text-muted);
+  line-height: 1.45;
+}
+
+.advisor-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 22px;
+  box-shadow: var(--shadow-md);
+}
+
+.budget-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.budget-pill {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-surface-subtle, var(--color-bg));
+  color: var(--color-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 140ms ease;
+}
+
+.budget-pill:hover,
+.budget-pill.active {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #FFFFFF;
+}
+
+.advisor-results {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+}
+
+.advisor-results-title {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.advisor-rec-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.advisor-rec-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-bg);
+}
+
+.advisor-rec-info strong {
+  display: block;
+  font-size: 13.5px;
+  color: var(--color-text);
+}
+
+.advisor-rec-meta {
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+}
+
+.advisor-rec-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.detail-conditions-box {
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background-color: rgba(0, 56, 167, 0.06);
+  border: 1px solid rgba(0, 56, 167, 0.18);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--color-text);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+html[data-theme="dark"] .advisor-section {
+  background: linear-gradient(180deg, #091326 0%, #0D1B36 100%);
+}
+
+html[data-theme="dark"] .advisor-eyebrow {
+  background-color: rgba(59, 130, 246, 0.18);
+  color: #93C5FD;
+}
+
+html[data-theme="dark"] .condition-badge {
+  background-color: rgba(59, 130, 246, 0.22);
+  color: #93C5FD;
+}
+
+html[data-theme="dark"] .budget-pill {
+  background-color: #132544;
+  color: #E2E8F0;
+}
+
+html[data-theme="dark"] .detail-conditions-box {
+  background-color: rgba(59, 130, 246, 0.12);
+  border-color: rgba(96, 165, 250, 0.28);
+}
+
+@media (max-width: 900px) {
+  .advisor-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+}
+
+@media (max-width: 520px) {
+  .advisor-card {
+    padding: 16px;
+  }
+
+  .advisor-rec-item {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

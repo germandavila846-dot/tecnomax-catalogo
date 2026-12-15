@@ -15,13 +15,22 @@ import {
   updateCartItemQuantity
 } from './cart.js';
 import {
+  escapeHtml,
+  formatPrice,
+  validateAdvisorField,
+  validateAdvisorForm,
   validateCheckoutField,
   validateCheckoutForm,
   validateOptionalClientName,
   validatePriceRange,
   validateSearchQuery
-} from './validation.js';
-import { buildDirectCartWhatsAppMessage, buildWhatsAppUrl, generateCartRequestCode } from './whatsapp.js';
+} from './validation.js?v=20261215a';
+import {
+  buildBudgetAdvisorWhatsAppMessage,
+  buildDirectCartWhatsAppMessage,
+  buildWhatsAppUrl,
+  generateCartRequestCode
+} from './whatsapp.js?v=20261215a';
 import {
   populateSelectOptions,
   renderCartDrawer,
@@ -33,7 +42,7 @@ import {
   renderProductDetailModal,
   renderStoreConfig,
   showToast
-} from './ui.js';
+} from './ui.js?v=20261215a';
 
 function refreshView() {
   const options = extractFilterOptions(appState.products);
@@ -513,6 +522,136 @@ function bindEvents() {
         submitBtn.disabled = false;
         submitBtn.textContent = 'Confirmar y generar solicitud';
       }
+    }
+  });
+
+  // Formulario "Asesor de presupuesto / ¿No sabés qué elegir?"
+  const advisorForm = document.getElementById('advisorBudgetForm');
+  const advisorResults = document.getElementById('advisorResults');
+  const advisorBudgetInput = document.getElementById('advisorBudget');
+  const advisorFieldMap = [
+    { key: 'uso', inputId: 'advisorUse', errorId: 'advisorUseError' },
+    { key: 'presupuesto', inputId: 'advisorBudget', errorId: 'advisorBudgetError' },
+    { key: 'nombre', inputId: 'advisorName', errorId: 'advisorNameError' },
+    { key: 'notas', inputId: 'advisorNotes', errorId: 'advisorNotesError' }
+  ];
+
+  const clearAllAdvisorErrors = () => {
+    for (const item of advisorFieldMap) {
+      clearFieldError(document.getElementById(item.inputId), document.getElementById(item.errorId));
+    }
+  };
+
+  for (const item of advisorFieldMap) {
+    const inputEl = document.getElementById(item.inputId);
+    const errorEl = document.getElementById(item.errorId);
+    if (!inputEl) continue;
+    const clearEvt = inputEl.tagName === 'SELECT' ? 'change' : 'input';
+    inputEl.addEventListener(clearEvt, () => {
+      clearFieldError(inputEl, errorEl);
+    });
+    inputEl.addEventListener('blur', () => {
+      const msg = validateAdvisorField(item.key, inputEl.value);
+      if (msg) setFieldError(inputEl, errorEl, msg);
+      else clearFieldError(inputEl, errorEl);
+    });
+  }
+
+  document.querySelectorAll('.budget-pill[data-budget]').forEach((pill) => {
+    pill.addEventListener('click', () => {
+      if (!advisorBudgetInput) return;
+      advisorBudgetInput.value = pill.dataset.budget || '';
+      document.querySelectorAll('.budget-pill').forEach((b) => b.classList.remove('active'));
+      pill.classList.add('active');
+      clearFieldError(advisorBudgetInput, document.getElementById('advisorBudgetError'));
+    });
+  });
+
+  advisorForm?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const formData = {
+      uso: document.getElementById('advisorUse')?.value || '',
+      presupuesto: advisorBudgetInput?.value || '',
+      metodoPago: document.getElementById('advisorPayment')?.value || '',
+      nombre: document.getElementById('advisorName')?.value || '',
+      notas: document.getElementById('advisorNotes')?.value || ''
+    };
+
+    const check = validateAdvisorForm(formData);
+    clearAllAdvisorErrors();
+    if (!check.valid) {
+      let firstInvalidEl = null;
+      for (const item of advisorFieldMap) {
+        const msg = check.fieldErrors?.[item.key] || '';
+        if (msg) {
+          const inputEl = document.getElementById(item.inputId);
+          const errorEl = document.getElementById(item.errorId);
+          setFieldError(inputEl, errorEl, msg);
+          if (!firstInvalidEl) firstInvalidEl = inputEl;
+        }
+      }
+      firstInvalidEl?.focus();
+      return;
+    }
+
+    const budget = check.parsedBudget;
+    const pricedProducts = (appState.products || []).filter((p) => typeof p.precio === 'number' && p.precio > 0);
+    const withinBudget = pricedProducts
+      .filter((p) => p.precio <= budget)
+      .sort((a, b) => b.precio - a.precio)
+      .slice(0, 3);
+    const closestOptions = withinBudget.length > 0
+      ? withinBudget
+      : pricedProducts.sort((a, b) => a.precio - b.precio).slice(0, 3);
+
+    const waNumber = appState.config.whatsapp_numero || FRONTEND_CONFIG.FALLBACK_WHATSAPP_NUMBER;
+    const message = buildBudgetAdvisorWhatsAppMessage(
+      {
+        nombre: formData.nombre.trim(),
+        uso: formData.uso,
+        presupuesto: budget,
+        metodoPago: formData.metodoPago,
+        notas: formData.notas.trim()
+      },
+      closestOptions,
+      appState.config
+    );
+    const waUrl = buildWhatsAppUrl(waNumber, message);
+
+    if (advisorResults) {
+      const symbol = appState.config.simbolo_moneda || '$';
+      const currency = appState.config.moneda || 'USD';
+      const heading = withinBudget.length > 0
+        ? `Opciones recomendadas dentro de tu presupuesto (${formatPrice(budget, symbol, currency)}):`
+        : 'Opciones más cercanas disponibles en catálogo:';
+
+      const itemsHtml = closestOptions.length > 0
+        ? `<div class="advisor-rec-list">${closestOptions.map((p) => `
+            <div class="advisor-rec-item">
+              <div class="advisor-rec-info">
+                <strong>${escapeHtml(p.nombre)}</strong>
+                <span class="advisor-rec-meta">${escapeHtml(formatPrice(p.precio, symbol, currency))} · ${escapeHtml(p.procesador || 'Ver especificaciones')}</span>
+              </div>
+              <div class="advisor-rec-actions">
+                <button type="button" class="btn btn-secondary btn-sm" data-action="view-product" data-code="${escapeHtml(p.codigo)}">Ver ficha</button>
+                <button type="button" class="btn btn-primary btn-sm" data-action="add-cart" data-code="${escapeHtml(p.codigo)}">Agregar</button>
+              </div>
+            </div>`).join('')}</div>`
+        : '<p class="form-hint" style="margin:0 0 10px;">Te asesoramos directamente por WhatsApp según disponibilidad actual.</p>';
+
+      const waBtnHtml = waUrl
+        ? `<a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-block">Abrir consulta lista en WhatsApp</a>`
+        : '';
+
+      advisorResults.innerHTML = `<p class="advisor-results-title">${escapeHtml(heading)}</p>${itemsHtml}${waBtnHtml}`;
+      advisorResults.classList.remove('hidden');
+    }
+
+    if (waUrl) {
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+      showToast('Consulta preparada para tu asesor en WhatsApp.');
+    } else {
+      showToast('Número de WhatsApp no disponible.');
     }
   });
 }

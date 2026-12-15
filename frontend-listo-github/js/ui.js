@@ -242,6 +242,10 @@ export function renderProductDetailModal(product, config) {
           <p style="margin:0; font-size:13px; color:var(--color-text-muted);">
             Precio y disponibilidad referenciales, sujetos a confirmación directa con ${escapeHtml(config.nombre_asesor || FRONTEND_CONFIG.FALLBACK_ADVISOR_NAME)}.
           </p>
+          <div class="detail-conditions-box">
+            <div><strong>Garantía:</strong> 3 meses en taller TECNOMAX, con factura.</div>
+            <div><strong>Formas de pago:</strong> Efectivo, transferencia, tarjeta de crédito y cuotas de 3 a 24 meses según plazo.</div>
+          </div>
           <button type="button" class="btn btn-primary btn-block" data-action="add-cart" data-code="${escapeHtml(product.codigo)}">
             Agregar al carrito
           </button>

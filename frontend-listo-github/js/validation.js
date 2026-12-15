@@ -338,3 +338,66 @@ export function validateCheckoutForm(form, cartItems) {
 
   return { valid: errors.length === 0, errors, fieldErrors };
 }
+
+/**
+ * Valida un campo individual del formulario de asesoría por presupuesto.
+ * @param {'uso'|'presupuesto'|'nombre'|'notas'} field
+ * @param {*} rawValue
+ * @returns {string}
+ */
+export function validateAdvisorField(field, rawValue) {
+  const value = String(rawValue ?? '').trim();
+
+  if (field === 'uso') {
+    if (!value) {
+      return 'Selecciona para qué vas a usar el equipo.';
+    }
+    return '';
+  }
+
+  if (field === 'presupuesto') {
+    if (!value) {
+      return 'Ingresa tu presupuesto aproximado en USD.';
+    }
+    const num = Number(value);
+    if (!Number.isFinite(num) || num < 100 || num > 10000) {
+      return 'Ingresa un presupuesto válido entre $100 y $10,000 USD.';
+    }
+    return '';
+  }
+
+  if (field === 'nombre') {
+    return validateCheckoutField('nombre', value);
+  }
+
+  if (field === 'notas') {
+    if (value.length > 300) {
+      return 'Los detalles adicionales no deben superar los 300 caracteres.';
+    }
+    return '';
+  }
+
+  return '';
+}
+
+/**
+ * Valida el formulario completo de asesoría por presupuesto ("¿No sabés qué elegir?").
+ * @param {{uso: string, presupuesto: string|number, metodoPago?: string, nombre: string, notas?: string}} form
+ * @returns {{valid: boolean, errors: string[], fieldErrors: {uso: string, presupuesto: string, nombre: string, notas: string}, parsedBudget: number|null}}
+ */
+export function validateAdvisorForm(form) {
+  const fieldErrors = {
+    uso: validateAdvisorField('uso', form?.uso),
+    presupuesto: validateAdvisorField('presupuesto', form?.presupuesto),
+    nombre: validateAdvisorField('nombre', form?.nombre),
+    notas: validateAdvisorField('notas', form?.notas)
+  };
+  const errors = Object.values(fieldErrors).filter(Boolean);
+  const parsedBudget = fieldErrors.presupuesto ? null : Number(String(form?.presupuesto ?? '').trim());
+  return {
+    valid: errors.length === 0,
+    errors,
+    fieldErrors,
+    parsedBudget
+  };
+}

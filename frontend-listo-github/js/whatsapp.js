@@ -197,6 +197,44 @@ export function buildGeneralInquiryMessage(config = {}) {
  * @param {string} message
  * @returns {string|null}
  */
+/**
+ * 7. Mensaje estructurado para el formulario "Asesor de presupuesto / ¿No sabés qué elegir?".
+ * @param {{nombre: string, uso: string, presupuesto: number, metodoPago?: string, notas?: string}} advisorData
+ * @param {Array} [suggestedProducts=[]]
+ * @param {Object} [config={}]
+ * @returns {string}
+ */
+export function buildBudgetAdvisorWhatsAppMessage(advisorData, suggestedProducts = [], config = {}) {
+  const symbol = config.simbolo_moneda || '$';
+  const currency = config.moneda || 'USD';
+  const advisor = config.nombre_asesor || 'Germán Sequeira';
+
+  const lines = [
+    `Hola ${advisor}, necesito asesoría para elegir una computadora según mi presupuesto:`,
+    '',
+    `Cliente: ${displayOrPending(advisorData?.nombre)}`,
+    `Uso principal: ${displayOrPending(advisorData?.uso)}`,
+    `Presupuesto aproximado: ${formatPrice(advisorData?.presupuesto, symbol, currency)}`
+  ];
+
+  if (advisorData?.metodoPago && String(advisorData.metodoPago).trim() !== '') {
+    lines.push(`Forma de pago de interés: ${String(advisorData.metodoPago).trim()}`);
+  }
+  if (advisorData?.notas && String(advisorData.notas).trim() !== '') {
+    lines.push(`Detalles adicionales: ${String(advisorData.notas).trim()}`);
+  }
+
+  if (Array.isArray(suggestedProducts) && suggestedProducts.length > 0) {
+    lines.push('', 'Equipos sugeridos del catálogo:');
+    suggestedProducts.slice(0, 3).forEach((p, idx) => {
+      lines.push(`${idx + 1}. ${displayOrPending(p.nombre)} (${formatPrice(p.precio, symbol, currency)})`);
+    });
+  }
+
+  lines.push('', '¿Qué opciones disponibles me recomendás y qué condiciones aplican?');
+  return lines.join('\n');
+}
+
 export function buildWhatsAppUrl(rawPhone, message) {
   const phone = normalizeWhatsAppNumber(rawPhone);
   if (!phone || phone.length < 8) {
