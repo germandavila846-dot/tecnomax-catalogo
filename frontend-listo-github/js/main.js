@@ -6,7 +6,7 @@
 import { FRONTEND_CONFIG } from './config.js';
 import { fetchPublicCatalog, postApiAction } from './api.js';
 import { appState, mergeStoreConfig, saveCartToStorage } from './store.js';
-import { extractFilterOptions, filterAndSortProducts } from './catalog.js';
+import { extractFilterOptions, filterAndSortProducts, recommendProductsByProfile } from './catalog.js?v=20261215b';
 import {
   addItemToCart,
   clearCart,
@@ -17,6 +17,7 @@ import {
 import {
   escapeHtml,
   formatPrice,
+  safeImageUrl,
   validateAdvisorField,
   validateAdvisorForm,
   validateCheckoutField,
@@ -24,13 +25,14 @@ import {
   validateOptionalClientName,
   validatePriceRange,
   validateSearchQuery
-} from './validation.js?v=20261215a';
+} from './validation.js?v=20261215b';
 import {
   buildBudgetAdvisorWhatsAppMessage,
   buildDirectCartWhatsAppMessage,
+  buildProductInquiryMessage,
   buildWhatsAppUrl,
   generateCartRequestCode
-} from './whatsapp.js?v=20261215a';
+} from './whatsapp.js?v=20261215b';
 import {
   populateSelectOptions,
   renderCartDrawer,
@@ -42,7 +44,7 @@ import {
   renderProductDetailModal,
   renderStoreConfig,
   showToast
-} from './ui.js?v=20261215a';
+} from './ui.js?v=20261215b';
 
 function refreshView() {
   const options = extractFilterOptions(appState.products);
@@ -595,64 +597,71 @@ function bindEvents() {
     }
 
     const budget = check.parsedBudget;
-    const pricedProducts = (appState.products || []).filter((p) => typeof p.precio === 'number' && p.precio > 0);
-    const withinBudget = pricedProducts
-      .filter((p) => p.precio <= budget)
-      .sort((a, b) => b.precio - a.precio)
-      .slice(0, 3);
-    const closestOptions = withinBudget.length > 0
-      ? withinBudget
-      : pricedProducts.sort((a, b) => a.precio - b.precio).slice(0, 3);
+    const { withinBudget, recommendations } = recommendProductsByProfile(appState.products, {
+      uso: formData.uso,
+      presupuesto: budget,
+      notas: formData.notas.trim(),
+      limit: 3
+    });
 
+    const suggestedProducts = recommendations.map((r) => r.product);
     const waNumber = appState.config.whatsapp_numero || FRONTEND_CONFIG.FALLBACK_WHATSAPP_NUMBER;
-    const message = buildBudgetAdvisorWhatsAppMessage(
+    const summaryMessage = buildBudgetAdvisorWhatsAppMessage(
       {
-        nombre: formData.nombre.trim(),
+        nombre: formData.nombre.trim() || 'Cliente del catálogo',
         uso: formData.uso,
         presupuesto: budget,
         metodoPago: formData.metodoPago,
         notas: formData.notas.trim()
       },
-      closestOptions,
+      suggestedProducts,
       appState.config
     );
-    const waUrl = buildWhatsAppUrl(waNumber, message);
+    const waSummaryUrl = buildWhatsAppUrl(waNumber, summaryMessage);
 
     if (advisorResults) {
       const symbol = appState.config.simbolo_moneda || '$';
       const currency = appState.config.moneda || 'USD';
-      const heading = withinBudget.length > 0
-        ? `Opciones recomendadas dentro de tu presupuesto (${formatPrice(budget, symbol, currency)}):`
-        : 'Opciones más cercanas disponibles en catálogo:';
+      const heading = withinBudget
+        ? `Recomendación inteligente para tu presupuesto (${formatPrice(budget, symbol, currency)}):`
+        : `Opciones más cercanas a tu presupuesto (${formatPrice(budget, symbol, currency)}) — también disponibles en cuotas de 3 a 24 meses:`;
 
-      const itemsHtml = closestOptions.length > 0
-        ? `<div class="advisor-rec-list">${closestOptions.map((p) => `
-            <div class="advisor-rec-item">
-              <div class="advisor-rec-info">
-                <strong>${escapeHtml(p.nombre)}</strong>
-                <span class="advisor-rec-meta">${escapeHtml(formatPrice(p.precio, symbol, currency))} · ${escapeHtml(p.procesador || 'Ver especificaciones')}</span>
-              </div>
-              <div class="advisor-rec-actions">
-                <button type="button" class="btn btn-secondary btn-sm" data-action="view-product" data-code="${escapeHtml(p.codigo)}">Ver ficha</button>
-                <button type="button" class="btn btn-primary btn-sm" data-action="add-cart" data-code="${escapeHtml(p.codigo)}">Agregar</button>
-              </div>
-            </div>`).join('')}</div>`
-        : '<p class="form-hint" style="margin:0 0 10px;">Te asesoramos directamente por WhatsApp según disponibilidad actual.</p>';
+      const itemsHtml = recommendations.length > 0
+        ? `<div class="advisor-rec-list">${recommendations.map((rec, idx) => {
+            const p = rec.product;
+            const imgUrl = safeImageUrl(p.imagen, FRONTEND_CONFIG.PLACEHOLDER_IMAGE);
+            const waProdUrl = buildWhatsAppUrl(waNumber, buildProductInquiryMessage(p, appState.config));
+            return `
+              <article class="advisor-rec-card${idx === 0 ? ' is-top' : ''}">
+                <div class="advisor-rec-top">
+                  <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(p.nombre)}" class="advisor-rec-thumb" loading="lazy" />
+                  <div class="advisor-rec-info">
+                    <span class="advisor-rec-badge${idx === 0 ? ' is-top' : ''}">${escapeHtml(rec.badge)}</span>
+                    <strong>${escapeHtml(p.nombre)}</strong>
+                    <span class="advisor-rec-price">${escapeHtml(formatPrice(p.precio, symbol, currency))}</span>
+                    <span class="advisor-rec-meta">${escapeHtml(p.procesador || 'Procesador por confirmar')} · ${escapeHtml(p.ram || 'RAM')} · ${escapeHtml(p.almacenamiento || 'Almacenamiento')}</span>
+                  </div>
+                </div>
+                <p class="advisor-rec-reason">${escapeHtml(rec.reason)}</p>
+                <div class="advisor-rec-actions">
+                  <button type="button" class="btn btn-secondary btn-sm" data-action="view-product" data-code="${escapeHtml(p.codigo)}">Ver ficha</button>
+                  <button type="button" class="btn btn-primary btn-sm" data-action="add-cart" data-code="${escapeHtml(p.codigo)}">Agregar</button>
+                  ${waProdUrl ? `<a href="${escapeHtml(waProdUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp-outline btn-sm">Consultar</a>` : ''}
+                </div>
+              </article>`;
+          }).join('')}</div>`
+        : '<p class="form-hint" style="margin:0 0 10px;">Por el momento no encontramos equipos con precio cargado; consultame por WhatsApp para cotizarte opciones disponibles.</p>';
 
-      const waBtnHtml = waUrl
-        ? `<a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-block">Abrir consulta lista en WhatsApp</a>`
+      const waBtnHtml = waSummaryUrl
+        ? `<a href="${escapeHtml(waSummaryUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-block">¿Querés asesoría adicional? Enviar resumen por WhatsApp</a>`
         : '';
 
       advisorResults.innerHTML = `<p class="advisor-results-title">${escapeHtml(heading)}</p>${itemsHtml}${waBtnHtml}`;
       advisorResults.classList.remove('hidden');
+      advisorResults.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
-    if (waUrl) {
-      window.open(waUrl, '_blank', 'noopener,noreferrer');
-      showToast('Consulta preparada para tu asesor en WhatsApp.');
-    } else {
-      showToast('Número de WhatsApp no disponible.');
-    }
+    showToast(recommendations.length > 0 ? '¡Listo! Aquí tenés tus laptops recomendadas.' : 'Consulta lista para tu asesor.');
   });
 }
 

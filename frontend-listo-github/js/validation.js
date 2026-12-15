@@ -367,7 +367,8 @@ export function validateAdvisorField(field, rawValue) {
   }
 
   if (field === 'nombre') {
-    return validateCheckoutField('nombre', value);
+    const check = validateOptionalClientName(value);
+    return check.valid ? '' : check.error;
   }
 
   if (field === 'notas') {
